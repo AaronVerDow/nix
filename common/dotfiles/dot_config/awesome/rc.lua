@@ -146,8 +146,13 @@ end
 
 awful.screen.connect_for_each_screen(function(s)
 
-    -- Each screen has its own tag table.
-    awful.tag({ "1", "2", "3", "4", "5", "6", "7", "8", "9" }, s, awful.layout.layouts[1])
+    -- Each screen has its own tag table. Dynamic tags add/remove as needed
+    -- below, so start with a single empty tag.
+    awful.tag.add("1", {
+        screen   = s,
+        layout   = awful.layout.layouts[1],
+        selected = true,
+    })
 
     -- Create a promptbox for each screen
     s.mypromptbox = awful.widget.prompt()
@@ -208,6 +213,75 @@ awful.screen.connect_for_each_screen(function(s)
             mytextclock,
         },
     }
+end)
+
+-- Dynamic tags: keep exactly one empty spare tag per screen.
+local function tag_is_empty(t)
+    -- Ignore sticky clients so things like the esshader background do not
+    -- make every tag look occupied.
+    for _, c in ipairs(t:clients()) do
+        if not c.sticky then return false end
+    end
+    return true
+end
+
+local function next_tag_name(s)
+    local max = 0
+    for _, t in ipairs(s.tags) do
+        local n = tonumber(t.name)
+        if n and n > max then max = n end
+    end
+    return tostring(max + 1)
+end
+
+local reconcile_pending = {}
+
+local function reconcile_tags(s)
+    if not s or not s.valid then return end
+
+    local empty = {}
+    for _, t in ipairs(s.tags) do
+        if tag_is_empty(t) then empty[#empty + 1] = t end
+    end
+
+    if #empty == 0 then
+        -- The spare just got a window; create a new spare.
+        awful.tag.add(next_tag_name(s), {
+            screen   = s,
+            layout   = awful.layout.layouts[1],
+            selected = (#s.tags == 0),
+        })
+    else
+        -- Keep the selected empty tag if possible, otherwise keep the
+        -- trailing spare. Delete the other empty tag(s).
+        local keep = s.selected_tag
+        if not (keep and tag_is_empty(keep)) then
+            keep = empty[#empty]
+        end
+        for _, t in ipairs(empty) do
+            if t ~= keep then t:delete(keep) end
+        end
+    end
+end
+
+local function schedule_reconcile(s)
+    if not s or reconcile_pending[s] then return end
+    reconcile_pending[s] = true
+    -- Defer until the current tag operation finishes. Important when moving
+    -- a client into the spare: untagging happens before tagging, so an
+    -- immediate reconcile could delete the target tag mid-move.
+    gears.timer.delayed_call(function()
+        reconcile_pending[s] = nil
+        reconcile_tags(s)
+    end)
+end
+
+awful.tag.attached_connect_signal(nil, "tagged", function(t)
+    schedule_reconcile(t.screen)
+end)
+
+awful.tag.attached_connect_signal(nil, "untagged", function(t)
+    schedule_reconcile(t.screen)
 end)
 
 -- Helper functions invoked from autohidewibox.py via awesome-client.
