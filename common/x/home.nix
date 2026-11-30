@@ -257,6 +257,21 @@ in
         neowall
       '')
 
+      # Experimental: ask a local model on titanic for short AwesomeWM
+      # workspace names. Sends window titles by default. Run manually:
+      #   workspace_rename --dry-run
+      #   workspace_rename --screenshots --model qwen2.5-vl-7b
+      (writeShellScriptBin "workspace_rename" ''
+        export PATH="${
+          lib.makeBinPath [
+            pkgs.python3
+            pkgs.awesome
+            pkgs.imagemagick
+          ]
+        }:$PATH"
+        exec ${pkgs.python3}/bin/python3 ${./scripts/workspace_rename.py} "$@"
+      '')
+
       (nix-run-desktop.launcher {
         nativeBuildInputs = [ blender ];
         copy_icons = false;
