@@ -52,6 +52,9 @@ shift_pressed = False
 super_pressed = False
 waiting_for = False
 non_super_key_was_pressed = False
+other_keys_down = set()
+other_key_seen = False
+super_shift_pending = False
 cancel = threading.Event()
 
 sh_path = ""
@@ -167,32 +170,54 @@ try:
             _debug(detail_match)
             try:
                 keycode = detail_match.group(1)
+
+                def toggle_pending_pin():
+                    # Defer the Shift+Super toggle until the modifiers are
+                    # released so Shift+Super+<other key> doesn't trigger it.
+                    global super_shift_pending
+                    if not super_shift_pending:
+                        return False
+                    super_shift_pending = False
+                    _debug("toggling pinned wibox")
+                    set_wibox_pinned(not wibox_is_pinned)
+                    return True
+
                 if keycode in shift_keys:
                     _debug("is a shift key")
                     if key_state == "13":  # press
+                        was_shift_pressed = shift_pressed
                         shift_pressed = True
                         non_super_key_was_pressed = True
-                        # Support pressing Super before Shift.
-                        if super_pressed:
-                            _debug("toggling pinned wibox")
-                            set_wibox_pinned(not wibox_is_pinned)
+                        # Support pressing Super before Shift. Only arm the
+                        # toggle when no other key was part of the chord.
+                        if (super_pressed and not was_shift_pressed
+                                and not other_keys_down
+                                and not other_key_seen):
+                            super_shift_pending = True
                     elif key_state == "14":  # release
                         shift_pressed = False
+                        toggle_pending_pin()
+                        if not super_pressed:
+                            other_key_seen = False
                 elif keycode in super_keys:
                     _debug("is a super key")
                     if key_state == "13":  # press
+                        was_super_pressed = super_pressed
                         super_pressed = True
                         non_super_key_was_pressed = False
-                        if shift_pressed:
-                            # Shift+Super toggles a pinned wibar that moves
-                            # windows by reserving screen space.
-                            _debug("toggling pinned wibox")
-                            set_wibox_pinned(not wibox_is_pinned)
+                        if shift_pressed and not was_super_pressed:
+                            # Shift+Super alone toggles a pinned wibar that
+                            # moves windows by reserving screen space. It only
+                            # fires on release, and only if nothing else was
+                            # pressed in combination.
+                            if not other_keys_down and not other_key_seen:
+                                super_shift_pending = True
                         elif not wibox_is_pinned and mode == MODE_TRANSIENT:
                             _debug("showing wibox (overlay)")
                             set_wibox_state(True)
                     elif key_state == "14":  # release
                         super_pressed = False
+                        toggled = toggle_pending_pin()
                         if wibox_is_pinned:
                             pass
                         elif mode == MODE_TRANSIENT:
@@ -200,11 +225,22 @@ try:
                             set_wibox_state(False)
                         # Avoid toggling the wibox when a super key is used in
                         # conjunction with another key.
-                        elif mode == MODE_TOGGLE and not non_super_key_was_pressed:
+                        elif (mode == MODE_TOGGLE and not toggled
+                              and not non_super_key_was_pressed):
                             _debug("toggling wibox")
                             set_wibox_state(not wibox_is_currently_visible)
                             non_super_key_was_pressed = False
+                        if not shift_pressed:
+                            other_key_seen = False
                 else:
+                    if key_state == "13":
+                        other_keys_down.add(keycode)
+                        other_key_seen = True
+                        if super_shift_pending:
+                            _debug("other key pressed, cancelling pin toggle")
+                            super_shift_pending = False
+                    elif key_state == "14":
+                        other_keys_down.discard(keycode)
                     non_super_key_was_pressed = True
             except IndexError:
                 _debug("Couldn't parse key_state number.")
