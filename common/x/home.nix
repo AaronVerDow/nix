@@ -14,6 +14,21 @@ let
     url = "https://github.com/adi1090x/rofi.git";
     rev = "3a28753b0a8fb666f4bd0394ac4b0e785577afa2";
   };
+
+  # Start from the packaged config so all defaults stay in sync, then override
+  # the selection highlight to draw only an accent-coloured border.
+  skippyConfig = pkgs.runCommand "skippy-xd.rc" { } ''
+    cat ${pkgs.skippy-xd}/etc/xdg/skippy-xd.rc > $out
+    cat >> $out <<'EOF'
+
+# Border-only selection highlight
+[highlight]
+tint = #4A9EFF
+tintOpacity = 200
+tintWindow = false
+tintBorder = 2
+EOF
+  '';
 in
 {
   imports = [
@@ -327,6 +342,7 @@ in
     "bin/autohidewibox.py".source = ./scripts/autohidewibox.py;
     ".config/picom/picom.conf".source = ../dotfiles/dot_config/picom/picom.conf;
     ".config/awesome/rc.lua".source = ../dotfiles/dot_config/awesome/rc.lua;
+    ".config/skippy-xd/skippy-xd.rc".source = skippyConfig;
     ".config/touchegg/touchegg.conf".source = ../dotfiles/dot_config/touchegg/touchegg.conf;
     ".config/rofi/config.rasi".source = ../dotfiles/dot_config/rofi/config.rasi;
     ".config/rofi/touchscreen".source = ../dotfiles/dot_config/rofi/touchscreen;
