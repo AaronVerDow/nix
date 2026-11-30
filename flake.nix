@@ -146,13 +146,6 @@
             nixos-hardware.nixosModules.common-cpu-amd-zenpower
           ];
         };
-        typewriter = nixpkgs.lib.nixosSystem {
-          specialArgs = { inherit inputs outputs; };
-          modules = [
-            ./hosts/typewriter/configuration.nix
-            ./modules/nixos/kanata
-          ];
-        };
       };
 
       # Standalone home-manager configuration entrypoint
