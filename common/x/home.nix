@@ -14,6 +14,21 @@ let
     url = "https://github.com/adi1090x/rofi.git";
     rev = "3a28753b0a8fb666f4bd0394ac4b0e785577afa2";
   };
+
+  # Start from the packaged config so all defaults stay in sync, then override
+  # the selection highlight to draw only an accent-coloured border.
+  skippyConfig = pkgs.runCommand "skippy-xd.rc" { } ''
+    cat ${pkgs.skippy-xd}/etc/xdg/skippy-xd.rc > $out
+    cat >> $out <<'EOF'
+
+# Border-only selection highlight
+[highlight]
+tint = #4A9EFF
+tintOpacity = 200
+tintWindow = false
+tintBorder = 2
+EOF
+  '';
 in
 {
   imports = [
@@ -85,6 +100,7 @@ in
       # picom-pijulius # Compositor
       picom
       rofi # Application launcher
+      skippy-xd # Expose-style window overview (Mission Control)
       esshader
 
       # Input & Accessibility
@@ -143,6 +159,39 @@ in
         dbus-send --type=method_call --print-reply --dest=org.onboard.Onboard /org/onboard/Onboard/Keyboard org.onboard.Onboard.Keyboard.ToggleVisible
       '')
 
+      (writeShellScriptBin "skippy_paging" ''
+        # Awesome creates EWMH desktops in tag activation order across all
+        # screens, so a screen's tags are not necessarily a contiguous range.
+        # Map every tag of the focused screen to its actual desktop index.
+        desks=$(${pkgs.awesome}/bin/awesome-client \
+          'local s=(client.focus and client.focus.screen) or mouse.screen or screen.primary; local out={}; for i,t in ipairs(root.tags()) do if t.screen == s then out[#out+1]=i-1 end end; return table.concat(out,",")' \
+          2>/dev/null | sed -n 's/.*string "\([0-9,]*\)".*/\1/p')
+
+        args=(--paging)
+        if [ -n "$desks" ]; then
+          args+=(--desktop "$desks")
+        fi
+
+        if ! pgrep -x skippy-xd >/dev/null; then
+          setsid ${pkgs.skippy-xd}/bin/skippy-xd --start-daemon \
+            >/dev/null 2>&1 < /dev/null &
+          sleep 0.5
+        fi
+
+        sel=$(${pkgs.skippy-xd}/bin/skippy-xd "''${args[@]}" \
+          | grep -E '^-?[0-9]+$' | tail -n 1)
+
+        if [ -n "$sel" ] && [ "$sel" -ge 0 ]; then
+          ${pkgs.awesome}/bin/awesome-client "
+            local t = root.tags()[$sel + 1]
+            if t then
+              t:view_only()
+              mouse.screen = t.screen
+            end
+          " >/dev/null
+        fi
+      '')
+
       # Static wallpapers (default)
       (writeShellScriptBin "wallpaper_set" ''
         ${pkgs.nitrogen}/bin/nitrogen ~/.config/wallpaper --set-zoom-fill --head=0
@@ -185,6 +234,21 @@ in
       (writeShellScriptBin "wallpaper_neowall_set" ''
         command -v neowall >/dev/null 2>&1 || { echo "neowall is not installed" >&2; exit 1; }
         neowall
+      '')
+
+      # Experimental: ask a local model on titanic for short AwesomeWM
+      # workspace names. Sends window titles by default. Run manually:
+      #   workspace_rename --dry-run
+      #   workspace_rename --screenshots --model qwen2.5-vl-7b
+      (writeShellScriptBin "workspace_rename" ''
+        export PATH="${
+          lib.makeBinPath [
+            pkgs.python3
+            pkgs.awesome
+            pkgs.imagemagick
+          ]
+        }:$PATH"
+        exec ${pkgs.python3}/bin/python3 ${./scripts/workspace_rename.py} "$@"
       '')
 
       (nix-run-desktop.launcher {
@@ -272,6 +336,7 @@ in
     "bin/autohidewibox.py".source = ./scripts/autohidewibox.py;
     ".config/picom/picom.conf".source = ../dotfiles/dot_config/picom/picom.conf;
     ".config/awesome/rc.lua".source = ../dotfiles/dot_config/awesome/rc.lua;
+    ".config/skippy-xd/skippy-xd.rc".source = skippyConfig;
     ".config/touchegg/touchegg.conf".source = ../dotfiles/dot_config/touchegg/touchegg.conf;
     ".config/rofi/config.rasi".source = ../dotfiles/dot_config/rofi/config.rasi;
     ".config/rofi/touchscreen".source = ../dotfiles/dot_config/rofi/touchscreen;

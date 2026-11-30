@@ -8,6 +8,7 @@ pkgs: {
   vim-ditto = pkgs.callPackage ./vim-ditto { };
   coc-zig = pkgs.callPackage ./coc-zig { };
   restream-desktop = pkgs.callPackage ./restream-desktop { };
+  skippy-xd = pkgs.callPackage ./skippy-xd { };
   my_numworks = pkgs.callPackage ./my_numworks { };
   # my_fancy-cat = pkgs.callPackage ./my_fancy-cat { };
   my_camset = pkgs.callPackage ./my_camset { };

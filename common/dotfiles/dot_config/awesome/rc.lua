@@ -146,8 +146,13 @@ end
 
 awful.screen.connect_for_each_screen(function(s)
 
-    -- Each screen has its own tag table.
-    awful.tag({ "1", "2", "3", "4", "5", "6", "7", "8", "9" }, s, awful.layout.layouts[1])
+    -- Each screen has its own tag table. Dynamic tags add/remove as needed
+    -- below, so start with a single empty tag.
+    awful.tag.add("1", {
+        screen   = s,
+        layout   = awful.layout.layouts[1],
+        selected = true,
+    })
 
     -- Create a promptbox for each screen
     s.mypromptbox = awful.widget.prompt()
@@ -210,6 +215,75 @@ awful.screen.connect_for_each_screen(function(s)
     }
 end)
 
+-- Dynamic tags: keep exactly one empty spare tag per screen.
+local function tag_is_empty(t)
+    -- Ignore sticky clients so things like the esshader background do not
+    -- make every tag look occupied.
+    for _, c in ipairs(t:clients()) do
+        if not c.sticky then return false end
+    end
+    return true
+end
+
+local function next_tag_name(s)
+    local max = 0
+    for _, t in ipairs(s.tags) do
+        local n = tonumber(t.name)
+        if n and n > max then max = n end
+    end
+    return tostring(max + 1)
+end
+
+local reconcile_pending = {}
+
+local function reconcile_tags(s)
+    if not s or not s.valid then return end
+
+    local empty = {}
+    for _, t in ipairs(s.tags) do
+        if tag_is_empty(t) then empty[#empty + 1] = t end
+    end
+
+    if #empty == 0 then
+        -- The spare just got a window; create a new spare.
+        awful.tag.add(next_tag_name(s), {
+            screen   = s,
+            layout   = awful.layout.layouts[1],
+            selected = (#s.tags == 0),
+        })
+    else
+        -- Keep the selected empty tag if possible, otherwise keep the
+        -- trailing spare. Delete the other empty tag(s).
+        local keep = s.selected_tag
+        if not (keep and tag_is_empty(keep)) then
+            keep = empty[#empty]
+        end
+        for _, t in ipairs(empty) do
+            if t ~= keep then t:delete(keep) end
+        end
+    end
+end
+
+local function schedule_reconcile(s)
+    if not s or reconcile_pending[s] then return end
+    reconcile_pending[s] = true
+    -- Defer until the current tag operation finishes. Important when moving
+    -- a client into the spare: untagging happens before tagging, so an
+    -- immediate reconcile could delete the target tag mid-move.
+    gears.timer.delayed_call(function()
+        reconcile_pending[s] = nil
+        reconcile_tags(s)
+    end)
+end
+
+awful.tag.attached_connect_signal(nil, "tagged", function(t)
+    schedule_reconcile(t.screen)
+end)
+
+awful.tag.attached_connect_signal(nil, "untagged", function(t)
+    schedule_reconcile(t.screen)
+end)
+
 -- Helper functions invoked from autohidewibox.py via awesome-client.
 -- Plain Super shows the wibar as an overlay (no workarea change). Shift+Super
 -- toggles a "pinned" wibar that reserves screen space so windows move.
@@ -243,6 +317,40 @@ end
 -- >>>
 
 -- <<< Key bindings
+-- Move the focused client to the adjacent tag/screen while following it there.
+local function move_focused_client_to_relative_tag(dir)
+    local c = client.focus
+    if not c then return end
+    local s = c.screen
+    local tags = s.tags
+    local current = s.selected_tag or c.first_tag
+    local idx
+    for i, t in ipairs(tags) do
+        if t == current then idx = i; break end
+    end
+    if not idx then return end
+    local target = tags[(idx - 1 + dir) % #tags + 1]
+    if target then
+        c:move_to_tag(target)
+        target:view_only()
+        c:emit_signal("request::activate", "key.move", {raise = true})
+    end
+end
+
+local function move_focused_client_to_relative_screen(dir)
+    local c = client.focus
+    if not c then return end
+    local n = screen.count()
+    local idx = c.screen.index
+    if not idx then return end
+    local target = screen[(idx - 1 + dir) % n + 1]
+    if target then
+        c:move_to_screen(target)
+        c:emit_signal("request::activate", "key.move", {raise = true})
+        awful.screen.focus(target)
+    end
+end
+
 globalkeys = gears.table.join(
     awful.key({ modkey,           }, "s",      hotkeys_popup.show_help,
               {description="show help", group="awesome"}),
@@ -281,28 +389,26 @@ globalkeys = gears.table.join(
         {description = "focus previous by index", group = "client"}
     ),
 
-    awful.key({ modkey,           }, "j",
-        function ()
-            awful.client.focus.byidx( 1)
-        end,
-        {description = "focus next by index", group = "client"}
-    ),
-    awful.key({ modkey,           }, "k",
-        function ()
-            awful.client.focus.byidx(-1)
-        end,
-        {description = "focus previous by index", group = "client"}
-    ),
+    awful.key({ modkey,           }, "j", function () awful.screen.focus_relative( 1) end,
+              {description = "focus the next screen", group = "screen"}),
+    awful.key({ modkey,           }, "k", function () awful.screen.focus_relative(-1) end,
+              {description = "focus the previous screen", group = "screen"}),
+
+    -- Carry the focused client along when moving between tags/screens
+    awful.key({ modkey, "Shift"   }, "h", function () move_focused_client_to_relative_tag(-1) end,
+              {description = "move focused client to previous tag", group = "tag"}),
+    awful.key({ modkey, "Shift"   }, "l", function () move_focused_client_to_relative_tag( 1) end,
+              {description = "move focused client to next tag", group = "tag"}),
+    awful.key({ modkey, "Shift"   }, "j", function () move_focused_client_to_relative_screen( 1) end,
+              {description = "move focused client to next screen", group = "screen"}),
+    awful.key({ modkey, "Shift"   }, "k", function () move_focused_client_to_relative_screen(-1) end,
+              {description = "move focused client to previous screen", group = "screen"}),
 
     -- Layout manipulation
-    awful.key({ modkey, "Shift"   }, "j", function () awful.client.swap.byidx(  1)    end,
+    awful.key({ modkey, "Control", "Shift" }, "j", function () awful.client.swap.byidx( 1) end,
               {description = "swap with next client by index", group = "client"}),
-    awful.key({ modkey, "Shift"   }, "k", function () awful.client.swap.byidx( -1)    end,
+    awful.key({ modkey, "Control", "Shift" }, "k", function () awful.client.swap.byidx(-1) end,
               {description = "swap with previous client by index", group = "client"}),
-    awful.key({ modkey, "Control" }, "j", function () awful.screen.focus_relative( 1) end,
-              {description = "focus the next screen", group = "screen"}),
-    awful.key({ modkey, "Control" }, "k", function () awful.screen.focus_relative(-1) end,
-              {description = "focus the previous screen", group = "screen"}),
     awful.key({ modkey,           }, "u", awful.client.urgent.jumpto,
               {description = "jump to urgent client", group = "client"}),
     awful.key({ modkey,           }, "Tab",
@@ -335,18 +441,28 @@ globalkeys = gears.table.join(
               {description = "increase master width factor", group = "layout"}),
     awful.key({ modkey,           }, "Left",  function () awful.tag.incmwfact(-0.05)          end,
               {description = "decrease master width factor", group = "layout"}),
-    awful.key({ modkey, "Shift"   }, "h",     function () awful.tag.incnmaster( 1, nil, true) end,
-              {description = "increase the number of master clients", group = "layout"}),
-    awful.key({ modkey, "Shift"   }, "l",     function () awful.tag.incnmaster(-1, nil, true) end,
-              {description = "decrease the number of master clients", group = "layout"}),
     awful.key({ modkey, "Control" }, "h",     function () awful.tag.incncol( 1, nil, true)    end,
               {description = "increase the number of columns", group = "layout"}),
     awful.key({ modkey, "Control" }, "l",     function () awful.tag.incncol(-1, nil, true)    end,
               {description = "decrease the number of columns", group = "layout"}),
+    awful.key({ modkey, "Control", "Shift" }, "h", function () awful.tag.incnmaster( 1, nil, true) end,
+              {description = "increase the number of master clients", group = "layout"}),
+    awful.key({ modkey, "Control", "Shift" }, "l", function () awful.tag.incnmaster(-1, nil, true) end,
+              {description = "decrease the number of master clients", group = "layout"}),
     awful.key({ modkey,           }, "space", function () awful.layout.inc( 1)                end,
               {description = "select next", group = "layout"}),
     awful.key({ modkey, "Shift"   }, "space", function () awful.layout.inc(-1)                end,
               {description = "select previous", group = "layout"}),
+    awful.key({ modkey }, "=", function ()
+        beautiful.useless_gap = beautiful.useless_gap + 2
+        for s in screen do awful.layout.arrange(s) end
+    end,
+    {description = "increase window gap", group = "layout"}),
+    awful.key({ modkey }, "-", function ()
+        beautiful.useless_gap = math.max(0, beautiful.useless_gap - 2)
+        for s in screen do awful.layout.arrange(s) end
+    end,
+    {description = "decrease window gap", group = "layout"}),
 
     awful.key({ modkey, "Control" }, "n",
               function ()
@@ -433,9 +549,7 @@ clientkeys = gears.table.join(
             c.maximized_horizontal = not c.maximized_horizontal
             c:raise()
         end ,
-        {description = "(un)maximize horizontally", group = "client"}),
-    awful.key({ modkey }, "=", function () beautiful.useless_gap = beautiful.useless_gap + 2; awful.layout.arrange(mouse.screen) end),
-    awful.key({ modkey }, "-", function () beautiful.useless_gap = math.max(0, beautiful.useless_gap - 2); awful.layout.arrange(mouse.screen) end)
+        {description = "(un)maximize horizontally", group = "client"})
 )
 
 -- Bind all key numbers to tags.
@@ -759,6 +873,7 @@ end)
 awful.spawn.single_instance("picom")
 awful.spawn.single_instance("flashfocus -t 250 -l never")
 awful.spawn.single_instance("copyq")
+awful.spawn.with_shell("pgrep -x skippy-xd >/dev/null || skippy-xd --start-daemon")
 
 if hostname == "games" then
     awful.spawn.with_shell("xrandr --output DP-1 --auto --pos 760x1440")
