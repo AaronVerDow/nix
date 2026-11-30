@@ -160,20 +160,15 @@ in
       '')
 
       (writeShellScriptBin "skippy_paging" ''
-        range=$(${pkgs.awesome}/bin/awesome-client \
-          'local s=(client.focus and client.focus.screen) or mouse.screen or screen.primary; local start=0; for i=1,s.index-1 do start=start+#screen[i].tags end; return start..","..#s.tags' \
-          2>/dev/null | sed -n 's/.*string "\([0-9]*\),\([0-9]*\)".*/\1 \2/p')
-        read -r start count <<< "$range"
+        # Awesome creates EWMH desktops in tag activation order across all
+        # screens, so a screen's tags are not necessarily a contiguous range.
+        # Map every tag of the focused screen to its actual desktop index.
+        desks=$(${pkgs.awesome}/bin/awesome-client \
+          'local s=(client.focus and client.focus.screen) or mouse.screen or screen.primary; local out={}; for i,t in ipairs(root.tags()) do if t.screen == s then out[#out+1]=i-1 end end; return table.concat(out,",")' \
+          2>/dev/null | sed -n 's/.*string "\([0-9,]*\)".*/\1/p')
 
         args=(--paging)
-        if [ -n "''${start:-}" ]; then
-          desks=""
-          i=0
-          while [ "$i" -lt "$count" ]; do
-            d=$((start + i))
-            if [ -n "$desks" ]; then desks="$desks,$d"; else desks="$d"; fi
-            i=$((i + 1))
-          done
+        if [ -n "$desks" ]; then
           args+=(--desktop "$desks")
         fi
 
@@ -186,28 +181,12 @@ in
         sel=$(${pkgs.skippy-xd}/bin/skippy-xd "''${args[@]}" \
           | grep -E '^-?[0-9]+$' | tail -n 1)
 
-        in_range=0
         if [ -n "$sel" ] && [ "$sel" -ge 0 ]; then
-          in_range=1
-          if [ -n "''${start:-}" ] \
-             && { [ "$sel" -lt "$start" ] || [ "$sel" -ge $((start + count)) ]; }; then
-            in_range=0
-          fi
-        fi
-
-        if [ "$in_range" = 1 ]; then
           ${pkgs.awesome}/bin/awesome-client "
-            local d = $sel
-            local i = 0
-            for si = 1, screen.count() do
-              for _, t in ipairs(screen[si].tags) do
-                if i == d then
-                  t:view_only()
-                  mouse.screen = screen[si]
-                  return
-                end
-                i = i + 1
-              end
+            local t = root.tags()[$sel + 1]
+            if t then
+              t:view_only()
+              mouse.screen = t.screen
             end
           " >/dev/null
         fi
