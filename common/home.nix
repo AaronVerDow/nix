@@ -102,6 +102,7 @@
       { allowUnfree = true; }
     '';
     ".config/opencode/opencode.json".source = ./dotfiles/dot_config/opencode/opencode.json;
+    ".config/opencode/tui.json".source = ./dotfiles/dot_config/opencode/tui.json;
     # Global git ignore file
     ".gitignore_global".text = ''
       .aider*
