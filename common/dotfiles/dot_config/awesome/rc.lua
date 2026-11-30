@@ -383,6 +383,16 @@ globalkeys = gears.table.join(
               {description = "select next", group = "layout"}),
     awful.key({ modkey, "Shift"   }, "space", function () awful.layout.inc(-1)                end,
               {description = "select previous", group = "layout"}),
+    awful.key({ modkey }, "=", function ()
+        beautiful.useless_gap = beautiful.useless_gap + 2
+        for s in screen do awful.layout.arrange(s) end
+    end,
+    {description = "increase window gap", group = "layout"}),
+    awful.key({ modkey }, "-", function ()
+        beautiful.useless_gap = math.max(0, beautiful.useless_gap - 2)
+        for s in screen do awful.layout.arrange(s) end
+    end,
+    {description = "decrease window gap", group = "layout"}),
 
     awful.key({ modkey, "Control" }, "n",
               function ()
@@ -469,9 +479,7 @@ clientkeys = gears.table.join(
             c.maximized_horizontal = not c.maximized_horizontal
             c:raise()
         end ,
-        {description = "(un)maximize horizontally", group = "client"}),
-    awful.key({ modkey }, "=", function () beautiful.useless_gap = beautiful.useless_gap + 2; awful.layout.arrange(mouse.screen) end),
-    awful.key({ modkey }, "-", function () beautiful.useless_gap = math.max(0, beautiful.useless_gap - 2); awful.layout.arrange(mouse.screen) end)
+        {description = "(un)maximize horizontally", group = "client"})
 )
 
 -- Bind all key numbers to tags.
