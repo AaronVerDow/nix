@@ -103,6 +103,7 @@
     '';
     ".config/opencode/opencode.json".source = ./dotfiles/dot_config/opencode/opencode.json;
     ".config/opencode/tui.json".source = ./dotfiles/dot_config/opencode/tui.json;
+    ".config/opencode/themes/opencode-transparent.json".source = ./dotfiles/dot_config/opencode/themes/opencode-transparent.json;
     # Global git ignore file
     ".gitignore_global".text = ''
       .aider*
