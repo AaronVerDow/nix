@@ -243,6 +243,44 @@ end
 -- >>>
 
 -- <<< Key bindings
+-- Move the focused client to the adjacent tag/screen while following it there.
+local function move_focused_client_to_relative_tag(dir)
+    local c = client.focus
+    if not c then return end
+    local s = c.screen
+    local tags = s.tags
+    local current = s.selected_tag or c.first_tag
+    local idx
+    for i, t in ipairs(tags) do
+        if t == current then idx = i; break end
+    end
+    if not idx then return end
+    local target = tags[(idx - 1 + dir) % #tags + 1]
+    if target then
+        c:move_to_tag(target)
+        target:view_only()
+        c:emit_signal("request::activate", "key.move", {raise = true})
+    end
+end
+
+local function move_focused_client_to_relative_screen(dir)
+    local c = client.focus
+    if not c then return end
+    local screens = screen
+    local n = #screens
+    local idx
+    for i = 1, n do
+        if screens[i] == c.screen then idx = i; break end
+    end
+    if not idx then return end
+    local target = screens[(idx - 1 + dir) % n + 1]
+    if target then
+        c:move_to_screen(target)
+        c:emit_signal("request::activate", "key.move", {raise = true})
+        awful.screen.focus(target)
+    end
+end
+
 globalkeys = gears.table.join(
     awful.key({ modkey,           }, "s",      hotkeys_popup.show_help,
               {description="show help", group="awesome"}),
@@ -286,10 +324,20 @@ globalkeys = gears.table.join(
     awful.key({ modkey,           }, "k", function () awful.screen.focus_relative(-1) end,
               {description = "focus the previous screen", group = "screen"}),
 
+    -- Carry the focused client along when moving between tags/screens
+    awful.key({ modkey, "Shift"   }, "h", function () move_focused_client_to_relative_tag(-1) end,
+              {description = "move focused client to previous tag", group = "tag"}),
+    awful.key({ modkey, "Shift"   }, "l", function () move_focused_client_to_relative_tag( 1) end,
+              {description = "move focused client to next tag", group = "tag"}),
+    awful.key({ modkey, "Shift"   }, "j", function () move_focused_client_to_relative_screen( 1) end,
+              {description = "move focused client to next screen", group = "screen"}),
+    awful.key({ modkey, "Shift"   }, "k", function () move_focused_client_to_relative_screen(-1) end,
+              {description = "move focused client to previous screen", group = "screen"}),
+
     -- Layout manipulation
-    awful.key({ modkey, "Shift"   }, "j", function () awful.client.swap.byidx(  1)    end,
+    awful.key({ modkey, "Control", "Shift" }, "j", function () awful.client.swap.byidx( 1) end,
               {description = "swap with next client by index", group = "client"}),
-    awful.key({ modkey, "Shift"   }, "k", function () awful.client.swap.byidx( -1)    end,
+    awful.key({ modkey, "Control", "Shift" }, "k", function () awful.client.swap.byidx(-1) end,
               {description = "swap with previous client by index", group = "client"}),
     awful.key({ modkey,           }, "u", awful.client.urgent.jumpto,
               {description = "jump to urgent client", group = "client"}),
@@ -323,14 +371,14 @@ globalkeys = gears.table.join(
               {description = "increase master width factor", group = "layout"}),
     awful.key({ modkey,           }, "Left",  function () awful.tag.incmwfact(-0.05)          end,
               {description = "decrease master width factor", group = "layout"}),
-    awful.key({ modkey, "Shift"   }, "h",     function () awful.tag.incnmaster( 1, nil, true) end,
-              {description = "increase the number of master clients", group = "layout"}),
-    awful.key({ modkey, "Shift"   }, "l",     function () awful.tag.incnmaster(-1, nil, true) end,
-              {description = "decrease the number of master clients", group = "layout"}),
     awful.key({ modkey, "Control" }, "h",     function () awful.tag.incncol( 1, nil, true)    end,
               {description = "increase the number of columns", group = "layout"}),
     awful.key({ modkey, "Control" }, "l",     function () awful.tag.incncol(-1, nil, true)    end,
               {description = "decrease the number of columns", group = "layout"}),
+    awful.key({ modkey, "Control", "Shift" }, "h", function () awful.tag.incnmaster( 1, nil, true) end,
+              {description = "increase the number of master clients", group = "layout"}),
+    awful.key({ modkey, "Control", "Shift" }, "l", function () awful.tag.incnmaster(-1, nil, true) end,
+              {description = "decrease the number of master clients", group = "layout"}),
     awful.key({ modkey,           }, "space", function () awful.layout.inc( 1)                end,
               {description = "select next", group = "layout"}),
     awful.key({ modkey, "Shift"   }, "space", function () awful.layout.inc(-1)                end,
