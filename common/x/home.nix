@@ -85,6 +85,7 @@ in
       # picom-pijulius # Compositor
       picom
       rofi # Application launcher
+      skippy-xd # Expose-style window overview (Mission Control)
       esshader
 
       # Input & Accessibility
@@ -141,6 +142,24 @@ in
 
       (writeShellScriptBin "onboard_toggle" ''
         dbus-send --type=method_call --print-reply --dest=org.onboard.Onboard /org/onboard/Onboard/Keyboard org.onboard.Onboard.Keyboard.ToggleVisible
+      '')
+
+      (writeShellScriptBin "skippy_paging" ''
+        range=$(${pkgs.awesome}/bin/awesome-client \
+          'local s=(client.focus and client.focus.screen) or mouse.screen or screen.primary; local start=0; for i=1,s.index-1 do start=start+#screen[i].tags end; return start..","..#s.tags' \
+          2>/dev/null | sed -n 's/.*string "\([0-9]*\),\([0-9]*\)".*/\1 \2/p')
+        read -r start count <<< "$range"
+        if [ -z "''${start:-}" ]; then
+          exec ${pkgs.skippy-xd}/bin/skippy-xd --paging
+        fi
+        desks=""
+        i=0
+        while [ "$i" -lt "$count" ]; do
+          d=$((start + i))
+          if [ -n "$desks" ]; then desks="$desks,$d"; else desks="$d"; fi
+          i=$((i + 1))
+        done
+        exec ${pkgs.skippy-xd}/bin/skippy-xd --paging --desktop "$desks"
       '')
 
       # Static wallpapers (default)

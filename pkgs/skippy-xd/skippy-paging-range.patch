@@ -1,0 +1,105 @@
+--- a/src/skippy.c
++++ b/src/skippy.c
+@@ -1426,6 +1426,45 @@
+ 			+ y1 + monitor.y;
+ }
+ 
++/*
++ * Parse a simple comma-separated list of non-negative virtual desktop
++ * numbers, as passed via --desktop. Returns the number of entries, or -1
++ * if the list contains anything else (e.g. negations or "-1") so callers
++ * can fall back to the global desktop count.
++ */
++static int
++paging_desktop_list(const char *str, int *desks, int max)
++{
++	if (!str || strchr(str, '-') || strchr(str, '!'))
++		return -1;
++
++	int n = 0;
++	const char *p = str;
++	while (*p) {
++		char *end;
++		long v = strtol(p, &end, 10);
++		if (end == p || v < 0 || v > 100000 || n >= max)
++			return -1;
++		desks[n++] = (int) v;
++		p = end;
++		if (*p == ',')
++			p++;
++		else if (*p != '\0')
++			return -1;
++	}
++
++	return n > 0 ? n : -1;
++}
++
++static int
++paging_desktop_index(const int *desks, int n, int desktop)
++{
++	for (int i = 0; i < n; i++)
++		if (desks[i] == desktop)
++			return i;
++	return -1;
++}
++
+ static void
+ init_paging_layout(MainWin *mw, Window leader, int monitor)
+ {
+@@ -1434,6 +1473,16 @@
+ 	if (vdcount == -1)
+ 		vdcount = 1;
+ 
++	int paging_desks[256];
++	int paging_desks_count = -1;
++	if (ps->o.mode == PROGMODE_PAGING && ps->o.desktops)
++		paging_desks_count = paging_desktop_list(ps->o.desktops,
++				paging_desks, 256);
++
++	bool paging_range = paging_desks_count > 0;
++	if (paging_range)
++		vdcount = paging_desks_count;
++
+ 	printfdf(false,"(): initializing %d pages on monitor %d",
+ 			vdcount, mw->nmonitors);
+ 
+@@ -1477,11 +1526,25 @@
+ 		if (win_desktop == -1)
+ 			win_desktop = current_desktop;
+ 
+-		int win_desktop_x = win_desktop % screenwidth;
+-		int win_desktop_y = win_desktop / screenwidth;
++		int win_page = win_desktop;
++		int current_page = current_desktop;
++		if (paging_range) {
++			win_page = paging_desktop_index(paging_desks,
++					paging_desks_count, win_desktop);
++			current_page = paging_desktop_index(paging_desks,
++					paging_desks_count, current_desktop);
++			// Window belongs to a desktop outside the paged range.
++			if (win_page < 0)
++				continue;
++			if (current_page < 0)
++				current_page = 0;
++		}
++
++		int win_desktop_x = win_page % screenwidth;
++		int win_desktop_y = win_page / screenwidth;
+ 
+-		int current_desktop_x = current_desktop % screenwidth;
+-		int current_desktop_y = current_desktop / screenwidth;
++		int current_desktop_x = current_page % screenwidth;
++		int current_desktop_y = current_page / screenwidth;
+ 
+ 		cw->x = cw->src.x + win_desktop_x * (desktop_width + mw->distance);
+ 		cw->y = cw->src.y + win_desktop_y * (desktop_height + mw->distance);
+@@ -1507,7 +1570,8 @@
+ 	int current_desktop = wm_get_current_desktop(ps);
+ 	for (int j=0, k=0; j<screenheight; j++) {
+ 		for (int i=0; i<screenwidth && k<vdcount; i++) {
+-			int desktop_idx = screenwidth * j + i;
++			int page_idx = screenwidth * j + i;
++			int desktop_idx = paging_range ? paging_desks[page_idx] : page_idx;
+ 			XSetWindowAttributes sattr = {
+ 				.event_mask = ButtonPressMask | ButtonReleaseMask | KeyPressMask
+ 					| KeyReleaseMask | PointerMotionMask | FocusChangeMask,

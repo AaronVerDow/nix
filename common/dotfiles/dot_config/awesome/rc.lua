@@ -799,6 +799,7 @@ end)
 awful.spawn.single_instance("picom")
 awful.spawn.single_instance("flashfocus -t 250 -l never")
 awful.spawn.single_instance("copyq")
+awful.spawn.with_shell("pgrep -x skippy-xd >/dev/null || skippy-xd --start-daemon")
 
 if hostname == "games" then
     awful.spawn.with_shell("xrandr --output DP-1 --auto --pos 760x1440")
