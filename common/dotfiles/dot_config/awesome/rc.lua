@@ -266,14 +266,10 @@ end
 local function move_focused_client_to_relative_screen(dir)
     local c = client.focus
     if not c then return end
-    local screens = screen
-    local n = #screens
-    local idx
-    for i = 1, n do
-        if screens[i] == c.screen then idx = i; break end
-    end
+    local n = screen.count()
+    local idx = c.screen.index
     if not idx then return end
-    local target = screens[(idx - 1 + dir) % n + 1]
+    local target = screen[(idx - 1 + dir) % n + 1]
     if target then
         c:move_to_screen(target)
         c:emit_signal("request::activate", "key.move", {raise = true})
