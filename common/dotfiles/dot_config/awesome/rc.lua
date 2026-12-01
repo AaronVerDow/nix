@@ -351,6 +351,25 @@ local function move_focused_client_to_relative_screen(dir)
     end
 end
 
+-- Toggle window borders on all clients and for newly managed clients.
+local border_toggle_width = 5
+
+local function apply_window_borders(width)
+    beautiful.border_width = width
+    for _, rule in ipairs(awful.rules.rules) do
+        if rule.rule and next(rule.rule) == nil and rule.properties then
+            rule.properties.border_width = width
+        end
+    end
+    for _, c in ipairs(client.get()) do
+        c.border_width = width
+    end
+end
+
+local function toggle_window_borders()
+    apply_window_borders(beautiful.border_width > 0 and 0 or border_toggle_width)
+end
+
 globalkeys = gears.table.join(
     awful.key({ modkey,           }, "s",      hotkeys_popup.show_help,
               {description="show help", group="awesome"}),
@@ -463,6 +482,8 @@ globalkeys = gears.table.join(
         for s in screen do awful.layout.arrange(s) end
     end,
     {description = "decrease window gap", group = "layout"}),
+    awful.key({ modkey, "Control" }, "b", toggle_window_borders,
+              {description = "toggle window borders", group = "layout"}),
 
     awful.key({ modkey, "Control" }, "n",
               function ()
