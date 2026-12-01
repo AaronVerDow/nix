@@ -226,12 +226,19 @@ local function tag_is_empty(t)
 end
 
 local function next_tag_name(s)
-    local max = 0
-    for _, t in ipairs(s.tags) do
-        local n = tonumber(t.name)
-        if n and n > max then max = n end
+    return tostring(#s.tags + 1)
+end
+
+-- Keep numbered workspaces in sync with their on-screen order so removing a
+-- workspace does not leave gaps (e.g. 1,2,4) or ever-increasing numbers.
+-- Workspaces with non-numeric names (e.g. "foo") are left untouched.
+local function renumber_tags(s)
+    for i, t in ipairs(s.tags) do
+        if tonumber(t.name) then
+            local name = tostring(i)
+            if t.name ~= name then t.name = name end
+        end
     end
-    return tostring(max + 1)
 end
 
 local reconcile_pending = {}
@@ -266,6 +273,8 @@ local function reconcile_tags(s)
         end
         if removed_selected then keep:view_only() end
     end
+
+    renumber_tags(s)
 end
 
 local function schedule_reconcile(s)
