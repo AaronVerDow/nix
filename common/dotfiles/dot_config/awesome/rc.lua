@@ -356,7 +356,7 @@ local function move_focused_client_to_relative_screen(dir)
 end
 
 -- Toggle window borders on all clients and for newly managed clients.
-local border_toggle_width = 5
+local border_toggle_width = 3
 
 local function apply_window_borders(width)
     beautiful.border_width = width
@@ -645,7 +645,8 @@ clientbuttons = gears.table.join(
 root.keys(globalkeys)
 -- >>>
 
-beautiful.border_width = 0
+beautiful.border_width = 3
+beautiful.border_focus = "#00BFFF"
 beautiful.useless_gap = 0
 
 -- <<< Rules

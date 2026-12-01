@@ -23,10 +23,10 @@ let
 
 # Border-only selection highlight
 [highlight]
-tint = #4A9EFF
+tint = #00BFFF
 tintOpacity = 200
 tintWindow = false
-tintBorder = 2
+tintBorder = 3
 EOF
   '';
 in
