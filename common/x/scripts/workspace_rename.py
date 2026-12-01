@@ -38,6 +38,15 @@ SYSTEM_PROMPT = (
     "with the name only."
 )
 
+BATCH_SYSTEM_PROMPT = (
+    "You name desktop workspaces. Use the window titles and, when a "
+    "screenshot is provided, the screenshot. For each numbered workspace, "
+    "reply with a short workspace name of one to three words (at most "
+    "{max_length} characters). Use Title Case. Do not use quotes, trailing "
+    "punctuation, or explanations. Reply with exactly one line per workspace "
+    "in the format \"N. Name\" and nothing else."
+)
+
 LIST_WORKSPACES_LUA = r"""
 local function hex(s)
     return (s:gsub(".", function(c)
@@ -97,9 +106,13 @@ class CommandError(RuntimeError):
     pass
 
 
+def is_usable_name(value):
+    return bool(value) and any(character.isalnum() for character in value)
+
+
 def has_custom_name(workspace):
     name = workspace.name.strip()
-    return bool(name) and not name.isdigit()
+    return is_usable_name(name) and not name.isdigit()
 
 
 def cache_key(workspace, args):
@@ -297,60 +310,27 @@ def clean_name(value, max_length):
         return ""
     value = value.splitlines()[0].strip()
     value = value.strip("`'\" ")
-    value = re.sub(r"^(workspace|tag|name)\s*[:=-]\s*", "", value, flags=re.IGNORECASE)
+    value = re.sub(r"workspace", "", value, flags=re.IGNORECASE)
+    value = re.sub(r"^(tag|name)\s*[:=-]\s*", "", value, flags=re.IGNORECASE)
     value = re.sub(r"[\x00-\x1f\x7f]", "", value)
     value = re.sub(r"\s+", " ", value).strip(" .,;:!?-")
+    value = value.strip("/\\|")
     if len(value) > max_length:
         shortened = value[:max_length].rsplit(" ", 1)[0]
         value = shortened or value[:max_length]
+    if not is_usable_name(value):
+        return ""
     return value
 
 
-def ask_llm(workspace, image_path, args):
-    titles = "\n".join(f"- {title}" for title in workspace.clients)
-    if not titles:
-        titles = "(no window titles)"
-
-    user_text = (
-        f"Workspace {workspace.screen}.{workspace.tag} currently has these "
-        f"windows:\n{titles}\n\n"
-        "What short name should this workspace have?"
-    )
-    user_content = [{"type": "text", "text": user_text}]
-    if image_path is not None:
-        image = base64.b64encode(image_path.read_bytes()).decode("ascii")
-        user_content.append(
-            {
-                "type": "image_url",
-                "image_url": {
-                    "url": f"data:image/jpeg;base64,{image}",
-                },
-            }
-        )
-
-    payload = {
-        "model": args.model,
-        "messages": [
-            {
-                "role": "system",
-                "content": SYSTEM_PROMPT.format(max_length=args.max_length),
-            },
-            {
-                "role": "user",
-                "content": user_content,
-            },
-        ],
-        "temperature": args.temperature,
-        "max_tokens": 32,
-    }
-
+def request_chat(payload, args):
+    api_key = args.api_key or os.environ.get("OPENAI_API_KEY", "")
     request = urllib.request.Request(
         args.base_url.rstrip("/") + "/chat/completions",
         data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json"},
         method="POST",
     )
-    api_key = args.api_key or os.environ.get("OPENAI_API_KEY", "")
     if api_key:
         request.add_header("Authorization", f"Bearer {api_key}")
 
@@ -375,8 +355,218 @@ def ask_llm(workspace, image_path, args):
             for part in content
             if isinstance(part, dict) and part.get("type") == "text"
         )
+    return content or ""
 
-    return clean_name(content or "", args.max_length)
+
+def titles_text(workspace):
+    titles = "\n".join(f"- {title}" for title in workspace.clients)
+    return titles or "(no window titles)"
+
+
+def image_content(image_path):
+    image = base64.b64encode(image_path.read_bytes()).decode("ascii")
+    return {
+        "type": "image_url",
+        "image_url": {
+            "url": f"data:image/jpeg;base64,{image}",
+        },
+    }
+
+
+def ask_llm(workspace, image_path, args):
+    user_content = [
+        {
+            "type": "text",
+            "text": (
+                f"Window titles:\n{titles_text(workspace)}\n\n"
+                "Suggest a short 1-3 word name for these windows."
+            ),
+        }
+    ]
+    if image_path is not None:
+        user_content.append(image_content(image_path))
+
+    for attempt in range(2):
+        payload = {
+            "model": args.model,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": SYSTEM_PROMPT.format(max_length=args.max_length),
+                },
+                {
+                    "role": "user",
+                    "content": user_content,
+                },
+            ],
+            "temperature": args.temperature if attempt == 0 else 0.0,
+            "max_tokens": 32,
+        }
+        name = clean_name(request_chat(payload, args), args.max_length)
+        if name:
+            return name
+
+    return ""
+
+
+def parse_batch_names(content, count, max_length):
+    names = [""] * count
+    for line in content.splitlines():
+        match = re.match(r"\s*(\d+)\s*[.)\]:-]\s*(.+)", line)
+        if not match:
+            continue
+        index = int(match.group(1)) - 1
+        if 0 <= index < count and not names[index]:
+            names[index] = clean_name(match.group(2), max_length)
+
+    if not any(names):
+        lines = [line.strip() for line in content.splitlines() if line.strip()]
+        if len(lines) == count:
+            names = [clean_name(line, max_length) for line in lines]
+
+    return names
+
+
+def ask_llm_batch(workspaces, image_paths, args):
+    content = [
+        {
+            "type": "text",
+            "text": (
+                "Name each numbered group of windows. Reply with one line per "
+                "group in the same order, formatted as \"N. Name\"."
+            ),
+        }
+    ]
+    for index, workspace in enumerate(workspaces, 1):
+        content.append(
+            {
+                "type": "text",
+                "text": (
+                    f"{index}. screen {workspace.screen}, "
+                    f"workspace {workspace.tag}\n{titles_text(workspace)}"
+                ),
+            }
+        )
+        image_path = image_paths.get((workspace.screen, workspace.tag))
+        if image_path is not None:
+            content.append(image_content(image_path))
+
+    max_tokens = max(64, 32 * len(workspaces))
+    names = [""] * len(workspaces)
+    for attempt in range(2):
+        payload = {
+            "model": args.model,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": BATCH_SYSTEM_PROMPT.format(
+                        max_length=args.max_length
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": content,
+                },
+            ],
+            "temperature": args.temperature if attempt == 0 else 0.0,
+            "max_tokens": max_tokens,
+        }
+        names = parse_batch_names(
+            request_chat(payload, args), len(workspaces), args.max_length
+        )
+        if all(names):
+            break
+
+    return names
+
+
+def run_batch(targets, selected, args):
+    cache = load_cache(args.cache_file)
+    cache_dirty = False
+
+    screenshot_dir = None
+    cleanup_dir = False
+    if args.screenshots:
+        if args.screenshot_dir:
+            screenshot_dir = args.screenshot_dir
+            screenshot_dir.mkdir(parents=True, exist_ok=True)
+        else:
+            screenshot_dir = Path(tempfile.mkdtemp(prefix="workspace-rename-"))
+            cleanup_dir = not args.keep_screenshots
+
+    failures = 0
+    try:
+        image_paths = {}
+        if args.screenshots:
+            assert screenshot_dir is not None
+            for workspace in targets:
+                label = f"screen {workspace.screen}, workspace {workspace.tag}"
+                print(f"Capturing {label} ({workspace.name})...", flush=True)
+                try:
+                    view_workspace(workspace)
+                    time.sleep(args.delay)
+                    image_path = screenshot_dir / (
+                        f"screen{workspace.screen}-tag{workspace.tag}.jpg"
+                    )
+                    capture_screenshot(workspace, image_path, args.max_width)
+                    image_paths[(workspace.screen, workspace.tag)] = image_path
+                except (CommandError, OSError) as error:
+                    failures += 1
+                    print(f"  failed: {error}", file=sys.stderr)
+
+        action = "Capturing" if args.screenshots else "Naming"
+        print(
+            f"{action} {len(targets)} workspaces in one request...",
+            flush=True,
+        )
+        try:
+            names = ask_llm_batch(targets, image_paths, args)
+        except (CommandError, OSError, ValueError, json.JSONDecodeError) as error:
+            failures += 1
+            print(f"  failed: {error}", file=sys.stderr)
+            names = [""] * len(targets)
+
+        for workspace, name in zip(targets, names):
+            label = f"screen {workspace.screen}, workspace {workspace.tag}"
+            if not name:
+                failures += 1
+                print(
+                    f"  failed: model returned an empty or invalid name for "
+                    f"{label}",
+                    file=sys.stderr,
+                )
+                continue
+
+            print(f"  {label}: {workspace.name!r} -> {name!r}")
+            cache[cache_key(workspace, args)] = {
+                "name": name,
+                "titles": sorted(workspace.clients),
+            }
+            cache_dirty = True
+
+            if not args.dry_run and workspace.name != name:
+                try:
+                    rename_workspace(workspace, name)
+                except CommandError as error:
+                    failures += 1
+                    print(f"  rename failed: {error}", file=sys.stderr)
+    finally:
+        if cache_dirty:
+            save_cache(args.cache_file, cache)
+
+        if args.screenshots and not args.no_restore:
+            try:
+                restore_workspaces(selected)
+            except CommandError as error:
+                failures += 1
+                print(f"warning: could not restore workspaces: {error}", file=sys.stderr)
+
+        if cleanup_dir and screenshot_dir:
+            shutil.rmtree(screenshot_dir, ignore_errors=True)
+        elif args.screenshots and args.keep_screenshots and not args.screenshot_dir:
+            print(f"Screenshots kept in {screenshot_dir}")
+
+    return 1 if failures else 0
 
 
 def parse_args():
@@ -456,6 +646,11 @@ def parse_args():
         help="also name empty workspaces",
     )
     parser.add_argument(
+        "--batch",
+        action="store_true",
+        help="name all workspaces in a single LLM request",
+    )
+    parser.add_argument(
         "--cache-file",
         type=Path,
         default=DEFAULT_CACHE_FILE,
@@ -468,6 +663,11 @@ def parse_args():
             "ignore cached names and the already-named check, and ask the "
             "model again"
         ),
+    )
+    parser.add_argument(
+        "--reset-names",
+        action="store_true",
+        help="reset every workspace name to a number instead of asking the LLM",
     )
     parser.add_argument(
         "--dry-run",
@@ -496,6 +696,22 @@ def main():
         print("error: no AwesomeWM workspaces found", file=sys.stderr)
         return 1
 
+    if args.reset_names:
+        failures = 0
+        for workspace in workspaces:
+            label = f"screen {workspace.screen}, workspace {workspace.tag}"
+            name = str(workspace.tag)
+            if workspace.name == name:
+                continue
+            print(f"Resetting {label} ({workspace.name}) -> {name!r}")
+            if not args.dry_run:
+                try:
+                    rename_workspace(workspace, name)
+                except CommandError as error:
+                    failures += 1
+                    print(f"  rename failed: {error}", file=sys.stderr)
+        return 1 if failures else 0
+
     selected = [workspace for workspace in workspaces if workspace.selected]
     targets = [
         workspace
@@ -514,6 +730,9 @@ def main():
     ):
         print("All non-empty workspaces already have names; use --force to update.")
         return 0
+
+    if args.batch:
+        return run_batch(targets, selected, args)
 
     cache = load_cache(args.cache_file)
     cache_dirty = False
@@ -538,7 +757,7 @@ def main():
                 entry = cache.get(key)
                 if isinstance(entry, dict):
                     cached_name = entry.get("name")
-                    if isinstance(cached_name, str) and cached_name:
+                    if isinstance(cached_name, str) and is_usable_name(cached_name):
                         name = cached_name
 
             if name is not None:
@@ -567,7 +786,10 @@ def main():
 
                 if not name:
                     failures += 1
-                    print("  failed: model returned an empty name", file=sys.stderr)
+                    print(
+                        "  failed: model returned an empty or invalid name",
+                        file=sys.stderr,
+                    )
                     continue
 
                 print(f"  {workspace.name!r} -> {name!r}")
