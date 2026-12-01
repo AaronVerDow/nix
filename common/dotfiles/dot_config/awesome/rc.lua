@@ -511,6 +511,9 @@ globalkeys = gears.table.join(
     awful.key({ modkey },            "b",     function () awful.util.spawn("firefox") end,
               {description = "firefox", group = "launcher"}),
 
+    awful.key({ modkey },            "w",     function () awful.util.spawn("skippy_paging") end,
+              {description = "window overview", group = "launcher"}),
+
     awful.key({ modkey },            "c",     function () awful.util.spawn("calculator_toggle") end,
               {description = "calculator", group = "launcher"}),
 
