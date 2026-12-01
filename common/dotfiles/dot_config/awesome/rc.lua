@@ -251,16 +251,20 @@ local function reconcile_tags(s)
             layout   = awful.layout.layouts[1],
             selected = (#s.tags == 0),
         })
-    else
-        -- Keep the selected empty tag if possible, otherwise keep the
-        -- trailing spare. Delete the other empty tag(s).
-        local keep = s.selected_tag
-        if not (keep and tag_is_empty(keep)) then
-            keep = empty[#empty]
-        end
+    elseif #empty > 1 then
+        -- Closing the last window on a workspace leaves it empty. Delete that
+        -- workspace and fall back to the trailing spare instead of deleting
+        -- the spare itself.
+        local keep = empty[#empty]
+        local selected = s.selected_tag
+        local removed_selected = false
         for _, t in ipairs(empty) do
-            if t ~= keep then t:delete(keep) end
+            if t ~= keep then
+                if t == selected then removed_selected = true end
+                t:delete(keep)
+            end
         end
+        if removed_selected then keep:view_only() end
     end
 end
 
