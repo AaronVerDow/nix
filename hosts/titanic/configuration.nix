@@ -3,6 +3,7 @@
   outputs,
   pkgs,
   lib,
+  config,
   ...
 }:
 
@@ -89,6 +90,35 @@
   hardware.graphics.enable = true;
   nixpkgs.config.cudaSupport = true;
 
+  services.huggingface-models = {
+    enable = true;
+    directory = "/array/models";
+    user = "averdow";
+    group = "users";
+    models = {
+      "qwen3.8-27b" = {
+        repo = "unsloth/Qwen3.8-27B-GGUF";
+        file = "Qwen3.8-27B-UD-Q4_K_XL.gguf";
+      };
+      "qwen2.5-vl-3b" = {
+        repo = "ggml-org/Qwen2.5-VL-3B-Instruct-GGUF";
+        file = "Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf";
+      };
+      "qwen2.5-vl-3b-mmproj" = {
+        repo = "ggml-org/Qwen2.5-VL-3B-Instruct-GGUF";
+        file = "mmproj-Qwen2.5-VL-3B-Instruct-f16.gguf";
+      };
+      "qwen2.5-vl-7b" = {
+        repo = "ggml-org/Qwen2.5-VL-7B-Instruct-GGUF";
+        file = "Qwen2.5-VL-7B-Instruct-Q4_K_M.gguf";
+      };
+      "qwen2.5-vl-7b-mmproj" = {
+        repo = "ggml-org/Qwen2.5-VL-7B-Instruct-GGUF";
+        file = "mmproj-Qwen2.5-VL-7B-Instruct-f16.gguf";
+      };
+    };
+  };
+
   # manpage
   services.llama-swap = {
     enable = true;
@@ -102,28 +132,36 @@
 		cudaSupport = true; 
 	};
         llama-server = lib.getExe' llama-cpp "llama-server";
+        modelPath = model: config.services.huggingface-models.modelPaths.${model};
+        modelArgs = "--temp 1.0 --top-p 0.95 --top-k 20";
       in
       {
         models = {
+          "qwen2.5-vl-3b" = {
+            cmd = "${llama-server} --port \${PORT} -m ${modelPath "qwen2.5-vl-3b"} --mmproj ${modelPath "qwen2.5-vl-3b-mmproj"} ${modelArgs} -c 8192 --jinja --no-webui";
+          };
+          "qwen2.5-vl-7b" = {
+            cmd = "${llama-server} --port \${PORT} -m ${modelPath "qwen2.5-vl-7b"} --mmproj ${modelPath "qwen2.5-vl-7b-mmproj"} ${modelArgs} -c 8192 --jinja --no-webui";
+          };
           "qwen3.8-27b-8k" = {
-            cmd = "${llama-server} --port \${PORT} -m /array/models/Qwen3.8-27B-UD-Q4_K_XL.gguf --temp 1.0 --top-p 0.95 --top-k 20 -c 8192 --no-webui";
+            cmd = "${llama-server} --port \${PORT} -m ${modelPath "qwen3.8-27b"} ${modelArgs} -c 8192 --no-webui";
           };
           # 16k is used by Home Assistant Assist. Jinja enables tool/function
           # calling and thinking is disabled to keep spoken replies fast.
           "qwen3.8-27b-16k" = {
-            cmd = "${llama-server} --port \${PORT} -m /array/models/Qwen3.8-27B-UD-Q4_K_XL.gguf --temp 1.0 --top-p 0.95 --top-k 20 -c 16384 --no-webui --jinja --reasoning off";
+            cmd = "${llama-server} --port \${PORT} -m ${modelPath "qwen3.8-27b"} ${modelArgs} -c 16384 --no-webui --jinja --reasoning off";
           };
           "qwen3.8-27b-32k" = {
-            cmd = "${llama-server} --port \${PORT} -m /array/models/Qwen3.8-27B-UD-Q4_K_XL.gguf --temp 1.0 --top-p 0.95 --top-k 20 -c 32768 --no-webui";
+            cmd = "${llama-server} --port \${PORT} -m ${modelPath "qwen3.8-27b"} ${modelArgs} -c 32768 --no-webui";
           };
           "qwen3.8-27b-64k" = {
-            cmd = "${llama-server} --port \${PORT} -m /array/models/Qwen3.8-27B-UD-Q4_K_XL.gguf --temp 1.0 --top-p 0.95 --top-k 20 -c 65536 --no-webui";
+            cmd = "${llama-server} --port \${PORT} -m ${modelPath "qwen3.8-27b"} ${modelArgs} -c 65536 --no-webui";
           };
           "qwen3.8-27b-128k" = {
-            cmd = "${llama-server} --port \${PORT} -m /array/models/Qwen3.8-27B-UD-Q4_K_XL.gguf --temp 1.0 --top-p 0.95 --top-k 20 -c 131072 --no-webui";
+            cmd = "${llama-server} --port \${PORT} -m ${modelPath "qwen3.8-27b"} ${modelArgs} -c 131072 --no-webui";
           };
           "qwen3.8-27b-262k" = {
-            cmd = "${llama-server} --port \${PORT} -m /array/models/Qwen3.8-27B-UD-Q4_K_XL.gguf --temp 1.0 --top-p 0.95 --top-k 20 -c 262144 --no-webui";
+            cmd = "${llama-server} --port \${PORT} -m ${modelPath "qwen3.8-27b"} ${modelArgs} -c 262144 --no-webui";
           };
         };
       };

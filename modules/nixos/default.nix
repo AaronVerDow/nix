@@ -5,5 +5,6 @@
   # my-module = import ./my-module.nix;
   kanata = import ./kanata;
   jenkins-agent = import ./jenkins-agent;
+  huggingface-models = import ./huggingface-models;
   opnsense-exporter = import ./opnsense-exporter;
 }
