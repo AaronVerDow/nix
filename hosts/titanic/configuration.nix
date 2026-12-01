@@ -100,6 +100,22 @@
         repo = "unsloth/Qwen3.8-27B-GGUF";
         file = "Qwen3.8-27B-UD-Q4_K_XL.gguf";
       };
+      "qwen2.5-vl-3b" = {
+        repo = "ggml-org/Qwen2.5-VL-3B-Instruct-GGUF";
+        file = "Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf";
+      };
+      "qwen2.5-vl-3b-mmproj" = {
+        repo = "ggml-org/Qwen2.5-VL-3B-Instruct-GGUF";
+        file = "mmproj-Qwen2.5-VL-3B-Instruct-f16.gguf";
+      };
+      "qwen2.5-vl-7b" = {
+        repo = "ggml-org/Qwen2.5-VL-7B-Instruct-GGUF";
+        file = "Qwen2.5-VL-7B-Instruct-Q4_K_M.gguf";
+      };
+      "qwen2.5-vl-7b-mmproj" = {
+        repo = "ggml-org/Qwen2.5-VL-7B-Instruct-GGUF";
+        file = "mmproj-Qwen2.5-VL-7B-Instruct-f16.gguf";
+      };
     };
   };
 
@@ -121,6 +137,12 @@
       in
       {
         models = {
+          "qwen2.5-vl-3b" = {
+            cmd = "${llama-server} --port \${PORT} -m ${modelPath "qwen2.5-vl-3b"} --mmproj ${modelPath "qwen2.5-vl-3b-mmproj"} ${modelArgs} -c 8192 --jinja --no-webui";
+          };
+          "qwen2.5-vl-7b" = {
+            cmd = "${llama-server} --port \${PORT} -m ${modelPath "qwen2.5-vl-7b"} --mmproj ${modelPath "qwen2.5-vl-7b-mmproj"} ${modelArgs} -c 8192 --jinja --no-webui";
+          };
           "qwen3.8-27b-8k" = {
             cmd = "${llama-server} --port \${PORT} -m ${modelPath "qwen3.8-27b"} ${modelArgs} -c 8192 --no-webui";
           };
