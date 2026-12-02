@@ -56,7 +56,7 @@ layers:
   - {"t": "calc", "type": "modified"}
   - ""
   - {"t": "firefox", "type": "modified"}
-  - {"t": "minimize", "type": "modified"}
+  - ""
   - ""
   - ""
   - ""

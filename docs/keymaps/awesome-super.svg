@@ -321,9 +321,8 @@ text.key.tap { font-size: 12px; }
 <rect rx="6" ry="6" x="-30" y="-30" width="60" height="60" class="key modified"/>
 <text x="0" y="0" class="key modified tap">firefox</text>
 </g>
-<g transform="translate(496, 224)" class="key modified keypos-47">
-<rect rx="6" ry="6" x="-30" y="-30" width="60" height="60" class="key modified"/>
-<text x="0" y="0" class="key modified tap"><tspan style="font-size: 88%">minimize</tspan></text>
+<g transform="translate(496, 224)" class="key keypos-47">
+<rect rx="6" ry="6" x="-30" y="-30" width="60" height="60" class="key"/>
 </g>
 <g transform="translate(560, 224)" class="key keypos-48">
 <rect rx="6" ry="6" x="-30" y="-30" width="60" height="60" class="key"/>
