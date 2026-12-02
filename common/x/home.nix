@@ -146,6 +146,11 @@ in
         fi
       '')
 
+      (writeShellScriptBin "screens_off" ''
+        export PATH="${lib.makeBinPath [ pkgs.xorg.xset ]}:$PATH"
+        exec ${pkgs.bash}/bin/bash ${./scripts/screens_off.sh} "$@"
+      '')
+
       (writeShellScriptBin "my_run" ''
         ${pkgs.rofi}/bin/rofi -show drun -theme ~/.config/rofi/launchers/type-1/style-5.rasi
       '')

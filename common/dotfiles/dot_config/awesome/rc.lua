@@ -526,6 +526,9 @@ globalkeys = gears.table.join(
     awful.key({ modkey },            "c",     function () awful.util.spawn("calculator_toggle") end,
               {description = "calculator", group = "launcher"}),
 
+    awful.key({ modkey, "Shift"   }, "s",     function () awful.util.spawn("screens_off") end,
+              {description = "turn off screens", group = "launcher"}),
+
     awful.key({ },                   "#201",     function () awful.util.spawn("calculator_toggle") end,
               {description = "calculator", group = "launcher"}),
     awful.key({ },                   "#202",     function () awful.util.spawn("onboard_toggle") end,
