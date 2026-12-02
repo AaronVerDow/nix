@@ -27,4 +27,5 @@ pkgs: {
     exec ${pkgs.awesome}/bin/awesome "$@" &>> /tmp/awesome.log
   '';
   nix-run-desktop = pkgs.callPackage ./nix-run-desktop { };
+  grip-master = pkgs.callPackage ./grip-master { };
 }
