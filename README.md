@@ -47,7 +47,7 @@ These diagrams are generated with [keymap-drawer](https://github.com/caksoylar/k
 bin/generate-keymaps.py
 ```
 
-All diagrams use a 60% ANSI layout. Bindings on keys outside that layout (numpad, arrows, media, Print, and mouse buttons) are omitted. The disabled kanata layer is not illustrated. Remapped and bound keys are highlighted.
+All diagrams use a 60% ANSI layout. Bindings on keys outside that layout (numpad, arrows, media, Print, and mouse buttons) are omitted. The disabled kanata layer is not illustrated. Remapped and bound keys are highlighted, and the keys held to activate a layer (left modifiers for awesomewm, `;` for kanata vimnav) are highlighted in red.
 
 ### Kanata
 

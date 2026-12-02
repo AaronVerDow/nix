@@ -25,6 +25,7 @@ from keymap_awesome import (
     dump_keymap,
     dump_layout,
     group_bindings,
+    has_visible_binding,
     layer_for,
     modifiers_label,
     parse_awful_bindings,
@@ -363,12 +364,14 @@ def kanata_layer_items(
     layer_rows: list[list[str]],
     source_rows: list[list[str]],
     aliases: dict[str, list],
+    held_tokens: set[str] | None = None,
 ) -> list:
     actions: dict[str, tuple[str, str]] = {}
     for source_row, layer_row in zip(source_rows, layer_rows):
         for source_token, layer_token in zip(source_row, layer_row):
             actions[source_token] = (source_token, layer_token)
 
+    held_tokens = held_tokens or set()
     items = []
     for position in POSITIONS:
         entry = actions.get(position.name)
@@ -378,7 +381,8 @@ def kanata_layer_items(
         source_token, layer_token = entry
         legend = pretty_key(source_token)
         if layer_token == "_":
-            items.append(legend)
+            item = {"t": legend, "type": "held"} if position.name in held_tokens else legend
+            items.append(item)
             continue
         if layer_token == "XX":
             items.append("")
@@ -392,6 +396,8 @@ def kanata_layer_items(
                 item["h"] = hold
             if legend not in (tap, hold):
                 item["tl"] = legend
+            if position.name in held_tokens:
+                item["type"] = "modified held"
             items.append(item)
             continue
 
@@ -403,6 +409,8 @@ def kanata_layer_items(
                 item["h"] = hold
             if legend not in (tap, hold):
                 item["tl"] = legend
+            if position.name in held_tokens:
+                item["type"] = "modified held"
             items.append(item)
             continue
 
@@ -412,7 +420,8 @@ def kanata_layer_items(
         if action == legend:
             items.append(action)
         else:
-            items.append({"tl": legend, "t": action, "type": "modified"})
+            key_type = "modified held" if position.name in held_tokens else "modified"
+            items.append({"tl": legend, "t": action, "type": key_type})
     return items
 
 
@@ -431,9 +440,9 @@ def build_awesome_layers(path: Path) -> dict[str, list]:
     ]
     for modifiers in order:
         group = groups.get(modifiers)
-        if not group:
+        if not group or not has_visible_binding(group):
             continue
-        layer = layer_for(group)
+        layer = layer_for(group, modifiers)
         if any(layer):
             layers[modifiers_label(modifiers)] = layer
     return layers
@@ -487,7 +496,9 @@ def readme_section(
         "",
         "All diagrams use a 60% ANSI layout. Bindings on keys outside that layout "
         "(numpad, arrows, media, Print, and mouse buttons) are omitted. The disabled "
-        "kanata layer is not illustrated. Remapped and bound keys are highlighted.",
+        "kanata layer is not illustrated. Remapped and bound keys are highlighted, "
+        "and the keys held to activate a layer (left modifiers for awesomewm, `;` "
+        "for kanata vimnav) are highlighted in red.",
         "",
         "### Kanata",
         "",
@@ -552,8 +563,9 @@ def main() -> int:
     for layer in KANATA_LAYERS:
         if layer not in kanata_sources:
             continue
+        held_tokens = {";"} if layer == "vimnav" else set()
         kanata_layers[layer] = kanata_layer_items(
-            kanata_sources[layer], source_rows, aliases
+            kanata_sources[layer], source_rows, aliases, held_tokens
         )
 
     awesome_layers = build_awesome_layers(AWESOME_RC)

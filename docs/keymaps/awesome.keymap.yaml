@@ -5,6 +5,7 @@ draw_config:
   key_h: 64
   svg_extra_style: |
     rect.modified { fill: #243f66; stroke: #7aa2f7; stroke-width: 1.5; }
+    rect.held { fill: #7f2a3a; stroke: #ff8ea0; stroke-width: 1.5; }
     text.key.tap { font-size: 12px; }
 layers:
   Super:
@@ -62,7 +63,7 @@ layers:
   - ""
   - ""
   - ""
-  - ""
+  - {"t": "Super", "type": "held"}
   - ""
   - {"t": "next layout", "type": "modified"}
   - ""
@@ -111,7 +112,7 @@ layers:
   - ""
   - ""
   - ""
-  - ""
+  - {"t": "Shift", "type": "held"}
   - ""
   - ""
   - {"t": "close", "type": "modified"}
@@ -124,7 +125,7 @@ layers:
   - ""
   - ""
   - ""
-  - ""
+  - {"t": "Super", "type": "held"}
   - ""
   - {"t": "prev layout", "type": "modified"}
   - ""
@@ -185,8 +186,8 @@ layers:
   - ""
   - ""
   - ""
-  - ""
-  - ""
+  - {"t": "Ctrl", "type": "held"}
+  - {"t": "Super", "type": "held"}
   - ""
   - {"t": "float", "type": "modified"}
   - ""
@@ -235,6 +236,7 @@ layers:
   - ""
   - ""
   - ""
+  - {"t": "Shift", "type": "held"}
   - ""
   - ""
   - ""
@@ -246,9 +248,8 @@ layers:
   - ""
   - ""
   - ""
-  - ""
-  - ""
-  - ""
+  - {"t": "Ctrl", "type": "held"}
+  - {"t": "Super", "type": "held"}
   - ""
   - ""
   - ""
@@ -311,7 +312,7 @@ layers:
   - ""
   - ""
   - ""
-  - ""
+  - {"t": "Alt", "type": "held"}
   - ""
   - ""
   - ""
@@ -359,6 +360,7 @@ layers:
   - ""
   - ""
   - ""
+  - {"t": "Shift", "type": "held"}
   - ""
   - ""
   - ""
@@ -372,8 +374,7 @@ layers:
   - ""
   - ""
   - ""
-  - ""
-  - ""
+  - {"t": "Alt", "type": "held"}
   - ""
   - ""
   - ""

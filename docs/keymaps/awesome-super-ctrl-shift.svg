@@ -134,6 +134,7 @@ text.trans { fill: #7e8184; }
 path.combo { stroke: #7f7f7f; }
 
 rect.modified { fill: #243f66; stroke: #7aa2f7; stroke-width: 1.5; }
+rect.held { fill: #7f2a3a; stroke: #ff8ea0; stroke-width: 1.5; }
 text.key.tap { font-size: 12px; }
 </style>
 <g transform="translate(30, 0)" class="layer-Super+Ctrl+Shift">
@@ -274,8 +275,9 @@ text.key.tap { font-size: 12px; }
 <g transform="translate(888, 160)" class="key keypos-40">
 <rect rx="6" ry="6" x="-70" y="-30" width="140" height="60" class="key"/>
 </g>
-<g transform="translate(72, 224)" class="key keypos-41">
-<rect rx="6" ry="6" x="-70" y="-30" width="140" height="60" class="key"/>
+<g transform="translate(72, 224)" class="key held keypos-41">
+<rect rx="6" ry="6" x="-70" y="-30" width="140" height="60" class="key held"/>
+<text x="0" y="0" class="key held tap">Shift</text>
 </g>
 <g transform="translate(176, 224)" class="key keypos-42">
 <rect rx="6" ry="6" x="-30" y="-30" width="60" height="60" class="key"/>
@@ -310,11 +312,13 @@ text.key.tap { font-size: 12px; }
 <g transform="translate(872, 224)" class="key keypos-52">
 <rect rx="6" ry="6" x="-86" y="-30" width="172" height="60" class="key"/>
 </g>
-<g transform="translate(40, 288)" class="key keypos-53">
-<rect rx="6" ry="6" x="-38" y="-30" width="76" height="60" class="key"/>
+<g transform="translate(40, 288)" class="key held keypos-53">
+<rect rx="6" ry="6" x="-38" y="-30" width="76" height="60" class="key held"/>
+<text x="0" y="0" class="key held tap">Ctrl</text>
 </g>
-<g transform="translate(120, 288)" class="key keypos-54">
-<rect rx="6" ry="6" x="-38" y="-30" width="76" height="60" class="key"/>
+<g transform="translate(120, 288)" class="key held keypos-54">
+<rect rx="6" ry="6" x="-38" y="-30" width="76" height="60" class="key held"/>
+<text x="0" y="0" class="key held tap">Super</text>
 </g>
 <g transform="translate(200, 288)" class="key keypos-55">
 <rect rx="6" ry="6" x="-38" y="-30" width="76" height="60" class="key"/>

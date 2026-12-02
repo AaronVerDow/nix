@@ -29,6 +29,22 @@ DEFAULT_KEYMAP = ROOT / "docs" / "keymaps" / "awesome.keymap.yaml"
 DEFAULT_LAYOUT = ROOT / "docs" / "keymaps" / "keymap-layout.json"
 
 MODIFIER_ORDER = ["Super", "Ctrl", "Alt", "Shift"]
+MODIFIER_KEYS = {
+    "Super": ("lmet",),
+    "Ctrl": ("lctl",),
+    "Alt": ("lalt",),
+    "Shift": ("lsft",),
+}
+HELD_LABELS = {
+    "lmet": "Super",
+    "rmet": "Super",
+    "lctl": "Ctrl",
+    "rctl": "Ctrl",
+    "lalt": "Alt",
+    "ralt": "Alt",
+    "lsft": "Shift",
+    "rsft": "Shift",
+}
 MODIFIER_NAMES = {
     "modkey": "Super",
     "Mod4": "Super",
@@ -337,11 +353,26 @@ def group_bindings(bindings):
     return groups
 
 
-def layer_for(group: dict[str, list[str]]) -> list:
+def has_visible_binding(group: dict[str, list[str]]) -> bool:
+    return any(position.name in group for position in POSITIONS)
+
+
+def layer_for(group: dict[str, list[str]], modifiers: frozenset[str]) -> list:
+    held = {
+        key
+        for modifier in modifiers
+        for key in MODIFIER_KEYS.get(modifier, ())
+    }
     layer = []
     for position in POSITIONS:
         descriptions = group.get(position.name)
-        if descriptions:
+        if position.name in held and descriptions:
+            layer.append(
+                {"t": " / ".join(descriptions), "type": "modified held"}
+            )
+        elif position.name in held:
+            layer.append({"t": HELD_LABELS[position.name], "type": "held"})
+        elif descriptions:
             layer.append(
                 {"t": " / ".join(descriptions), "type": "modified"}
             )
@@ -363,6 +394,7 @@ def dump_keymap(keymap: dict, layout_path: str) -> str:
         "  key_h: 64",
         "  svg_extra_style: |",
         "    rect.modified { fill: #243f66; stroke: #7aa2f7; stroke-width: 1.5; }",
+        "    rect.held { fill: #7f2a3a; stroke: #ff8ea0; stroke-width: 1.5; }",
         "    text.key.tap { font-size: 12px; }",
         "layers:",
     ]
