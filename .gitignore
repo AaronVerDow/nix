@@ -2,3 +2,6 @@ result
 .aider*
 __pycache__/
 *.py[cod]
+*.swp
+docs/icon-themes.html
+docs/papirus-icon-themes.html

@@ -4,7 +4,7 @@
 The default icon list is taken from this repository:
 
   * the awesome battery widget in common/dotfiles/dot_config/awesome/rc.lua
-  * desktop entries in hosts/games/home.nix, pkgs/my_camset, and pkgs/huestacean
+  * desktop entries in hosts/games/home.nix and pkgs/my_camset
 
 Examples:
     bin/icon-theme-coverage.py
