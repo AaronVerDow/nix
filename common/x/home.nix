@@ -116,7 +116,7 @@ in
       xfce4-screenshooter
 
       # Fonts & Themes
-      papirus-icon-theme # Icon theme
+      (papirus-icon-theme.override { color = "brown"; }) # Icon theme
       # courier-prime
       # libertine
       # merriweather
@@ -313,7 +313,7 @@ in
     gtk4.theme = config.gtk.theme;
     iconTheme = {
       name = "Papirus-Dark";
-      package = pkgs.papirus-icon-theme;
+      package = pkgs.papirus-icon-theme.override { color = "brown"; };
     };
     theme = {
       name = "Adwaita-dark";
