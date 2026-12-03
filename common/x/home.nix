@@ -116,9 +116,7 @@ in
       xfce4-screenshooter
 
       # Fonts & Themes
-      arc-icon-theme # Icon theme
-      sweet-folders
-      candy-icons
+      papirus-icon-theme # Icon theme
       # courier-prime
       # libertine
       # merriweather
@@ -314,10 +312,8 @@ in
     enable = true;
     gtk4.theme = config.gtk.theme;
     iconTheme = {
-      name = "Sweet-Rainbow";
-      # name = "candy-icons";
-      package = pkgs.sweet-folders;
-      # package = pkgs.candy-icons;
+      name = "Papirus-Dark";
+      package = pkgs.papirus-icon-theme;
     };
     theme = {
       name = "Adwaita-dark";

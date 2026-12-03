@@ -209,7 +209,7 @@ awful.screen.connect_for_each_screen(function(s)
             wibox.widget.systray(),
             cpu_widget(),
             -- Only show battery widget on non-games hosts
-            (hostname ~= "games") and battery_widget({path_to_icons=os.getenv("HOME").."/.nix-profile/share/icons/Arc/status/symbolic/"}),
+            (hostname ~= "games") and battery_widget({path_to_icons=os.getenv("HOME").."/.nix-profile/share/icons/Papirus-Dark/22x22/symbolic/status/"}),
             mytextclock,
         },
     }
