@@ -10,7 +10,6 @@
     r2modman
     unstable.protonup-qt
     unstable.neowall
-    # huestacean
     (writeShellScriptBin "undock" ''
       xrandr --output DP-0 --mode 3440x1440 --rate 239.98
       xrandr --output HDMI-0 --off

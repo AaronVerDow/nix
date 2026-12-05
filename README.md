@@ -38,6 +38,62 @@
   * Bones Writer - simple writer with no editing capacity for writing in a flow state
   * Command line PDF viewer
 
+<!-- BEGIN GENERATED KEYMAPS -->
+## Keymaps
+
+These diagrams are generated with [keymap-drawer](https://github.com/caksoylar/keymap-drawer) from the live kanata and awesomewm configs. Regenerate them after changing either config:
+
+```sh
+bin/generate-keymaps.py
+```
+
+All diagrams use a 60% ANSI layout. Bindings on keys outside that layout (numpad, arrows, media, Print, and mouse buttons) are omitted. The disabled kanata layer is not illustrated. Remapped and bound keys are highlighted, and the keys held to activate a layer (left modifiers for awesomewm, `;` for kanata vimnav) are highlighted in red.
+
+### Kanata
+
+The kanata config is split across `kanata.kbd`, `internal_alias.kbd`, and `external_alias.kbd`. Aliased keys show the resolved action; where the internal and external alias files differ, both are listed.
+
+#### default
+
+Base layer. On internal keyboards Q/P form a chord for the disabled layer; external keyboards keep Q/P.
+
+![kanata default layer](docs/keymaps/kanata-default.svg)
+
+#### vimnav
+
+Hold `;` (tap-hold) for vim-style navigation and editing.
+
+![kanata vimnav layer](docs/keymaps/kanata-vimnav.svg)
+
+### AwesomeWM
+
+`Mod4` is mapped to `Super`. Keys are grouped by modifier set.
+
+#### Super
+
+![awesomewm Super bindings](docs/keymaps/awesome-super.svg)
+
+#### Super+Shift
+
+![awesomewm Super+Shift bindings](docs/keymaps/awesome-super-shift.svg)
+
+#### Super+Ctrl
+
+![awesomewm Super+Ctrl bindings](docs/keymaps/awesome-super-ctrl.svg)
+
+#### Super+Ctrl+Shift
+
+![awesomewm Super+Ctrl+Shift bindings](docs/keymaps/awesome-super-ctrl-shift.svg)
+
+#### Alt
+
+![awesomewm Alt bindings](docs/keymaps/awesome-alt.svg)
+
+#### Alt+Shift
+
+![awesomewm Alt+Shift bindings](docs/keymaps/awesome-alt-shift.svg)
+<!-- END GENERATED KEYMAPS -->
+
 # Import Chain
 
 * flake.nix

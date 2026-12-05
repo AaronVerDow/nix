@@ -1,0 +1,134 @@
+layout:
+  qmk_info_json: "docs/keymaps/keymap-layout.json"
+draw_config:
+  dark_mode: true
+  key_h: 64
+  svg_extra_style: |
+    rect.modified { fill: #243f66; stroke: #7aa2f7; stroke-width: 1.5; }
+    rect.held { fill: #7f2a3a; stroke: #ff8ea0; stroke-width: 1.5; }
+    text.key.tap { font-size: 12px; }
+layers:
+  default:
+  - "`"
+  - "1"
+  - "2"
+  - "3"
+  - "4"
+  - "5"
+  - "6"
+  - "7"
+  - "8"
+  - "9"
+  - "0"
+  - "-"
+  - "="
+  - "Bksp"
+  - "Tab"
+  - {"tl": "Q", "t": "chord Q", "type": "modified"}
+  - "W"
+  - "E"
+  - "R"
+  - "T"
+  - "Y"
+  - "U"
+  - "I"
+  - "O"
+  - {"tl": "P", "t": "chord P", "type": "modified"}
+  - "["
+  - "]"
+  - "\\"
+  - {"t": "Esc", "type": "modified", "h": "Ctrl", "tl": "Caps"}
+  - "A"
+  - "S"
+  - "D"
+  - "F"
+  - "G"
+  - "H"
+  - "J"
+  - "K"
+  - "L"
+  - {"t": ";", "type": "modified", "h": "vimnav"}
+  - "'"
+  - "Enter"
+  - "Shift"
+  - "Z"
+  - "X"
+  - "C"
+  - "V"
+  - "B"
+  - "N"
+  - "M"
+  - ","
+  - "."
+  - "/"
+  - {"t": "Shift", "type": "modified", "h": "caps word"}
+  - "Ctrl"
+  - "Super"
+  - "Alt"
+  - "Space"
+  - "Alt"
+  - "Alt"
+  - "Menu"
+  - "Ctrl"
+  vimnav:
+  - "`"
+  - "1"
+  - "2"
+  - "3"
+  - {"tl": "4", "t": "End", "type": "modified"}
+  - "5"
+  - "6"
+  - "7"
+  - "8"
+  - "9"
+  - {"tl": "0", "t": "Home", "type": "modified"}
+  - "-"
+  - "="
+  - "Bksp"
+  - "Tab"
+  - "Q"
+  - {"tl": "W", "t": "C-right", "type": "modified"}
+  - "E"
+  - "R"
+  - "T"
+  - "Y"
+  - "U"
+  - "I"
+  - "O"
+  - "P"
+  - "["
+  - "]"
+  - "\\"
+  - "Caps"
+  - {"tl": "A", "t": "End", "type": "modified"}
+  - "S"
+  - "D"
+  - "F"
+  - "G"
+  - {"tl": "H", "t": "Left", "type": "modified"}
+  - {"tl": "J", "t": "Down", "type": "modified"}
+  - {"tl": "K", "t": "Up", "type": "modified"}
+  - {"tl": "L", "t": "Right", "type": "modified"}
+  - {"t": ";", "type": "held"}
+  - "'"
+  - "Enter"
+  - "Shift"
+  - "Z"
+  - {"tl": "X", "t": "Del", "type": "modified"}
+  - "C"
+  - "V"
+  - {"tl": "B", "t": "C-left", "type": "modified"}
+  - "N"
+  - "M"
+  - ","
+  - "."
+  - "/"
+  - "Shift"
+  - "Ctrl"
+  - "Super"
+  - "Alt"
+  - "Space"
+  - "Alt"
+  - "Alt"
+  - "Menu"
+  - "Ctrl"

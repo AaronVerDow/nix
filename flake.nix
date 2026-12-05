@@ -95,6 +95,7 @@
             ./hosts/titanic/configuration.nix
             ./modules/nixos/kanata
             ./modules/nixos/jenkins-agent
+            ./modules/nixos/huggingface-models
             nixos-hardware.nixosModules.common-cpu-amd
             nixos-hardware.nixosModules.common-cpu-amd-pstate
             nixos-hardware.nixosModules.common-cpu-amd-zenpower
@@ -144,13 +145,6 @@
             nixos-hardware.nixosModules.common-cpu-amd
             nixos-hardware.nixosModules.common-cpu-amd-pstate
             nixos-hardware.nixosModules.common-cpu-amd-zenpower
-          ];
-        };
-        typewriter = nixpkgs.lib.nixosSystem {
-          specialArgs = { inherit inputs outputs; };
-          modules = [
-            ./hosts/typewriter/configuration.nix
-            ./modules/nixos/kanata
           ];
         };
       };

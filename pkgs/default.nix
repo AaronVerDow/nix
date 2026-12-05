@@ -8,14 +8,13 @@ pkgs: {
   vim-ditto = pkgs.callPackage ./vim-ditto { };
   coc-zig = pkgs.callPackage ./coc-zig { };
   restream-desktop = pkgs.callPackage ./restream-desktop { };
+  skippy-xd = pkgs.callPackage ./skippy-xd { };
   my_numworks = pkgs.callPackage ./my_numworks { };
-  # my_fancy-cat = pkgs.callPackage ./my_fancy-cat { };
   my_camset = pkgs.callPackage ./my_camset { };
   my_openscad = pkgs.callPackage ./my_openscad { };
   satisfactory-file-parser = pkgs.callPackage ./satisfactory-file-parser { };
   my_freecad = pkgs.callPackage ./freecad { };
   qman = pkgs.callPackage ./qman { };
-  # huestacean = pkgs.callPackage ./huestacean { };
   pdfCropMargins = pkgs.callPackage ./pdfCropMargins { };
 
   awesomeWithWidgets = pkgs.writeShellScriptBin "awesome" ''
@@ -26,4 +25,5 @@ pkgs: {
     exec ${pkgs.awesome}/bin/awesome "$@" &>> /tmp/awesome.log
   '';
   nix-run-desktop = pkgs.callPackage ./nix-run-desktop { };
+  grip-master = pkgs.callPackage ./grip-master { };
 }
