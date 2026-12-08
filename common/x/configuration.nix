@@ -189,8 +189,8 @@ in
         package = pkgs.gnome-themes-extra;
       };
       iconTheme = {
-        name = "candy-icons";
-        package = pkgs.candy-icons;
+        name = "Papirus-Dark";
+        package = pkgs.papirus-icon-theme.override { color = "brown"; };
       };
       cursorTheme = {
         name = "volantes_cursors";

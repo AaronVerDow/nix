@@ -23,10 +23,10 @@ let
 
 # Border-only selection highlight
 [highlight]
-tint = #4A9EFF
+tint = #00BFFF
 tintOpacity = 200
 tintWindow = false
-tintBorder = 2
+tintBorder = 3
 EOF
   '';
 in
@@ -116,9 +116,7 @@ in
       xfce4-screenshooter
 
       # Fonts & Themes
-      arc-icon-theme # Icon theme
-      sweet-folders
-      candy-icons
+      (papirus-icon-theme.override { color = "brown"; }) # Icon theme
       # courier-prime
       # libertine
       # merriweather
@@ -144,6 +142,11 @@ in
           ${pkgs.xdotool}/bin/xdotool windowmap "$WINDOW_ID"
           ${pkgs.xdotool}/bin/xdotool windowactivate "$WINDOW_ID"
         fi
+      '')
+
+      (writeShellScriptBin "screens_off" ''
+        export PATH="${lib.makeBinPath [ pkgs.xorg.xset ]}:$PATH"
+        exec ${pkgs.bash}/bin/bash ${./scripts/screens_off.sh} "$@"
       '')
 
       (writeShellScriptBin "my_run" ''
@@ -309,10 +312,8 @@ in
     enable = true;
     gtk4.theme = config.gtk.theme;
     iconTheme = {
-      name = "Sweet-Rainbow";
-      # name = "candy-icons";
-      package = pkgs.sweet-folders;
-      # package = pkgs.candy-icons;
+      name = "Papirus-Dark";
+      package = pkgs.papirus-icon-theme.override { color = "brown"; };
     };
     theme = {
       name = "Adwaita-dark";

@@ -209,7 +209,7 @@ awful.screen.connect_for_each_screen(function(s)
             wibox.widget.systray(),
             cpu_widget(),
             -- Only show battery widget on non-games hosts
-            (hostname ~= "games") and battery_widget({path_to_icons=os.getenv("HOME").."/.nix-profile/share/icons/Arc/status/symbolic/"}),
+            (hostname ~= "games") and battery_widget({path_to_icons=os.getenv("HOME").."/.nix-profile/share/icons/Papirus-Dark/22x22/symbolic/status/"}),
             mytextclock,
         },
     }
@@ -226,12 +226,19 @@ local function tag_is_empty(t)
 end
 
 local function next_tag_name(s)
-    local max = 0
-    for _, t in ipairs(s.tags) do
-        local n = tonumber(t.name)
-        if n and n > max then max = n end
+    return tostring(#s.tags + 1)
+end
+
+-- Keep numbered workspaces in sync with their on-screen order so removing a
+-- workspace does not leave gaps (e.g. 1,2,4) or ever-increasing numbers.
+-- Workspaces with non-numeric names (e.g. "foo") are left untouched.
+local function renumber_tags(s)
+    for i, t in ipairs(s.tags) do
+        if tonumber(t.name) then
+            local name = tostring(i)
+            if t.name ~= name then t.name = name end
+        end
     end
-    return tostring(max + 1)
 end
 
 local reconcile_pending = {}
@@ -251,17 +258,23 @@ local function reconcile_tags(s)
             layout   = awful.layout.layouts[1],
             selected = (#s.tags == 0),
         })
-    else
-        -- Keep the selected empty tag if possible, otherwise keep the
-        -- trailing spare. Delete the other empty tag(s).
-        local keep = s.selected_tag
-        if not (keep and tag_is_empty(keep)) then
-            keep = empty[#empty]
-        end
+    elseif #empty > 1 then
+        -- Closing the last window on a workspace leaves it empty. Delete that
+        -- workspace and fall back to the trailing spare instead of deleting
+        -- the spare itself.
+        local keep = empty[#empty]
+        local selected = s.selected_tag
+        local removed_selected = false
         for _, t in ipairs(empty) do
-            if t ~= keep then t:delete(keep) end
+            if t ~= keep then
+                if t == selected then removed_selected = true end
+                t:delete(keep)
+            end
         end
+        if removed_selected then keep:view_only() end
     end
+
+    renumber_tags(s)
 end
 
 local function schedule_reconcile(s)
@@ -349,6 +362,25 @@ local function move_focused_client_to_relative_screen(dir)
         c:emit_signal("request::activate", "key.move", {raise = true})
         awful.screen.focus(target)
     end
+end
+
+-- Toggle window borders on all clients and for newly managed clients.
+local border_toggle_width = 3
+
+local function apply_window_borders(width)
+    beautiful.border_width = width
+    for _, rule in ipairs(awful.rules.rules) do
+        if rule.rule and next(rule.rule) == nil and rule.properties then
+            rule.properties.border_width = width
+        end
+    end
+    for _, c in ipairs(client.get()) do
+        c.border_width = width
+    end
+end
+
+local function toggle_window_borders()
+    apply_window_borders(beautiful.border_width > 0 and 0 or border_toggle_width)
 end
 
 globalkeys = gears.table.join(
@@ -463,18 +495,8 @@ globalkeys = gears.table.join(
         for s in screen do awful.layout.arrange(s) end
     end,
     {description = "decrease window gap", group = "layout"}),
-
-    awful.key({ modkey, "Control" }, "n",
-              function ()
-                  local c = awful.client.restore()
-                  -- Focus restored client
-                  if c then
-                    c:emit_signal(
-                        "request::activate", "key.unminimize", {raise = true}
-                    )
-                  end
-              end,
-              {description = "restore minimized", group = "client"}),
+    awful.key({ modkey, "Control" }, "b", toggle_window_borders,
+              {description = "toggle window borders", group = "layout"}),
 
     -- Prompt
     awful.key({ modkey },            "r",     function () awful.util.spawn("my_run") end,
@@ -486,8 +508,14 @@ globalkeys = gears.table.join(
     awful.key({ modkey },            "b",     function () awful.util.spawn("firefox") end,
               {description = "firefox", group = "launcher"}),
 
+    awful.key({ modkey },            "w",     function () awful.util.spawn("skippy_paging") end,
+              {description = "window overview", group = "launcher"}),
+
     awful.key({ modkey },            "c",     function () awful.util.spawn("calculator_toggle") end,
               {description = "calculator", group = "launcher"}),
+
+    awful.key({ modkey, "Shift"   }, "s",     function () awful.util.spawn("screens_off") end,
+              {description = "turn off screens", group = "launcher"}),
 
     awful.key({ },                   "#201",     function () awful.util.spawn("calculator_toggle") end,
               {description = "calculator", group = "launcher"}),
@@ -520,87 +548,8 @@ clientkeys = gears.table.join(
     awful.key({ modkey, "Control" }, "space",  awful.client.floating.toggle                     ,
               {description = "toggle floating", group = "client"}),
     awful.key({ modkey, "Control" }, "Return", function (c) c:swap(awful.client.getmaster()) end,
-              {description = "move to master", group = "client"}),
-    awful.key({ modkey,           }, "o",      function (c) c:move_to_screen()               end,
-              {description = "move to screen", group = "client"}),
-    awful.key({ modkey,           }, "t",      function (c) c.ontop = not c.ontop            end,
-              {description = "toggle keep on top", group = "client"}),
-    awful.key({ modkey,           }, "n",
-        function (c)
-            -- The client currently has the input focus, so it cannot be
-            -- minimized, since minimized clients can't have the focus.
-            c.minimized = true
-        end ,
-        {description = "minimize", group = "client"}),
-    awful.key({ modkey,           }, "m",
-        function (c)
-            c.maximized = not c.maximized
-            c:raise()
-        end ,
-        {description = "(un)maximize", group = "client"}),
-    awful.key({ modkey, "Control" }, "m",
-        function (c)
-            c.maximized_vertical = not c.maximized_vertical
-            c:raise()
-        end ,
-        {description = "(un)maximize vertically", group = "client"}),
-    awful.key({ modkey, "Shift"   }, "m",
-        function (c)
-            c.maximized_horizontal = not c.maximized_horizontal
-            c:raise()
-        end ,
-        {description = "(un)maximize horizontally", group = "client"})
+              {description = "move to master", group = "client"})
 )
-
--- Bind all key numbers to tags.
--- Be careful: we use keycodes to make it work on any keyboard layout.
--- This should map on the top row of your keyboard, usually 1 to 9.
-for i = 1, 9 do
-    globalkeys = gears.table.join(globalkeys,
-        -- View tag only.
-        awful.key({ modkey }, "#" .. i + 9,
-                  function ()
-                        local screen = awful.screen.focused()
-                        local tag = screen.tags[i]
-                        if tag then
-                           tag:view_only()
-                        end
-                  end,
-                  {description = "view tag #"..i, group = "tag"}),
-        -- Toggle tag display.
-        awful.key({ modkey, "Control" }, "#" .. i + 9,
-                  function ()
-                      local screen = awful.screen.focused()
-                      local tag = screen.tags[i]
-                      if tag then
-                         awful.tag.viewtoggle(tag)
-                      end
-                  end,
-                  {description = "toggle tag #" .. i, group = "tag"}),
-        -- Move client to tag.
-        awful.key({ modkey, "Shift" }, "#" .. i + 9,
-                  function ()
-                      if client.focus then
-                          local tag = client.focus.screen.tags[i]
-                          if tag then
-                              client.focus:move_to_tag(tag)
-                          end
-                     end
-                  end,
-                  {description = "move focused client to tag #"..i, group = "tag"}),
-        -- Toggle tag on focused client.
-        awful.key({ modkey, "Control", "Shift" }, "#" .. i + 9,
-                  function ()
-                      if client.focus then
-                          local tag = client.focus.screen.tags[i]
-                          if tag then
-                              client.focus:toggle_tag(tag)
-                          end
-                      end
-                  end,
-                  {description = "toggle focused client on tag #" .. i, group = "tag"})
-    )
-end
 
 clientbuttons = gears.table.join(
     awful.button({ }, 1, function (c)
@@ -620,7 +569,8 @@ clientbuttons = gears.table.join(
 root.keys(globalkeys)
 -- >>>
 
-beautiful.border_width = 0
+beautiful.border_width = 3
+beautiful.border_focus = "#00BFFF"
 beautiful.useless_gap = 0
 
 -- <<< Rules
