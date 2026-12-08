@@ -14,6 +14,8 @@
     ../../common/configuration.nix
     # ../../common/x/configuration.nix
     ./selfhosted/selfhosted.nix
+    ./internal-ca.nix
+    ./sso.nix
     ./x2goserver.nix
   ];
 
