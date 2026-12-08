@@ -48,6 +48,19 @@ end
 -- <<< Variable definitions
 -- Themes define colours, icons, font and wallpapers.
 beautiful.init(gears.filesystem.get_themes_dir() .. "default/theme.lua")
+-- Transparent tasklist (window list) backgrounds; foregrounds/text stay themed.
+beautiful.tasklist_bg_normal   = gears.color.transparent
+beautiful.tasklist_bg_focus    = gears.color.transparent
+beautiful.tasklist_bg_urgent   = gears.color.transparent
+beautiful.tasklist_bg_minimize = gears.color.transparent
+-- Transparent taglist backgrounds; foregrounds/text stay themed.
+beautiful.taglist_bg_focus    = gears.color.transparent
+beautiful.taglist_bg_urgent   = gears.color.transparent
+beautiful.taglist_bg_occupied = gears.color.transparent
+beautiful.taglist_bg_empty    = gears.color.transparent
+beautiful.taglist_bg_volatile = gears.color.transparent
+-- Transparent systray background; icons stay as-is.
+beautiful.bg_systray           = gears.color.transparent
 -- makes it smaller but icon is clipped and no text is visible
 -- beautiful.notification_max_width = 100 
 
@@ -190,6 +203,7 @@ awful.screen.connect_for_each_screen(function(s)
         screen = s,
         type   = "dock",
         height = wibar_height,
+        bg     = beautiful.bg_normal .. "b3", -- 70% opacity, matching kitty
     })
     update_wibar(s)
     s:connect_signal("property::geometry", function() update_wibar(s) end)
