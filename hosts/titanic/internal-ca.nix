@@ -5,7 +5,10 @@
     set -euo pipefail
     dir=${caDir}
     umask 077
-    ${pkgs.coreutils}/bin/install -d -m 0700 "$dir"
+    # nginx runs as the nginx user, so it must be able to traverse the
+    # directory even though the root CA key in it stays root-only.
+    ${pkgs.coreutils}/bin/install -d -m 0750 "$dir"
+    ${pkgs.coreutils}/bin/chown root:nginx "$dir"
 
     if [ ! -s "$dir/root.key" ] || [ ! -s "$dir/root.crt" ]; then
       ${pkgs.openssl}/bin/openssl ecparam -name prime256v1 -genkey -noout -out "$dir/root.key"
@@ -37,7 +40,10 @@
       ${pkgs.coreutils}/bin/rm -f "$dir/wildcard.csr" "$dir/leaf.ext"
     fi
 
-    ${pkgs.coreutils}/bin/chmod 0600 "$dir/root.key" "$dir/wildcard.key"
+    # Root CA key stays root-only; the leaf key must be readable by nginx.
+    ${pkgs.coreutils}/bin/chmod 0600 "$dir/root.key"
+    ${pkgs.coreutils}/bin/chown root:nginx "$dir/wildcard.key"
+    ${pkgs.coreutils}/bin/chmod 0640 "$dir/wildcard.key"
     ${pkgs.coreutils}/bin/chmod 0644 "$dir/root.crt" "$dir/wildcard.crt"
 
     # Public copies for bootstrap download. Never expose the private keys.
@@ -53,8 +59,17 @@ in {
     serviceConfig = {
       Type = "oneshot";
       ExecStart = generate;
-      ExecStartPost = "-${pkgs.systemd}/bin/systemctl reload nginx.service";
+      # --no-block is required: internal-ca is ordered before nginx, so a
+      # blocking reload here deadlocks against the pending nginx start job.
+      ExecStartPost = "-${pkgs.systemd}/bin/systemctl --no-block reload nginx.service";
     };
+  };
+
+  # Pull internal-ca into nginx's start transaction so the certificate exists
+  # before nginx's ExecStartPre runs, even on the first activation.
+  systemd.services.nginx = {
+    wants = ["internal-ca.service"];
+    after = ["internal-ca.service"];
   };
 
   systemd.timers.internal-ca = {
