@@ -13,6 +13,9 @@
     inputs.home-manager.nixosModules.home-manager
   ];
 
+  # Trust the internal CA that signs the .verdow.lan services on titanic.
+  security.pki.certificateFiles = [ ../../common/verdow-root.crt ];
+
   i18n.defaultLocale = "en_US.UTF-8";
 
   boot.loader.systemd-boot.enable = true;

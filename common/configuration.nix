@@ -16,6 +16,9 @@
     # ./apparmor/apparmor_d_module.nix
   ];
 
+  # Trust the internal CA that signs the .verdow.lan services on titanic.
+  security.pki.certificateFiles = [ ./verdow-root.crt ];
+
   i18n.defaultLocale = "en_US.UTF-8";
 
   # used by redshift
