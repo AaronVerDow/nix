@@ -839,6 +839,10 @@ awful.spawn.single_instance("flashfocus -t 250 -l never")
 awful.spawn.single_instance("copyq")
 awful.spawn.with_shell("pgrep -x skippy-xd >/dev/null || skippy-xd --start-daemon")
 
+if hostname == "gonix" or hostname == "ipad" then
+    awful.spawn.with_shell("pgrep -x input-leap >/dev/null || input-leap-autostart")
+end
+
 if hostname == "games" then
     awful.spawn.with_shell("xrandr --output DP-1 --auto --pos 760x1440")
     awful.spawn.with_shell("breathe_simple.sh")
