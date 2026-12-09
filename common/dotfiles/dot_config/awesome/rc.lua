@@ -397,6 +397,33 @@ local function toggle_window_borders()
     apply_window_borders(beautiful.border_width > 0 and 0 or border_toggle_width)
 end
 
+-- Cycle focus through the visible clients on every screen.
+local function focus_client_all_screens(step)
+    local sel = client.focus
+    local focusable = {}
+    for _, c in ipairs(awful.client.visible(nil)) do
+        if awful.client.focus.filter(c) or c == sel then
+            table.insert(focusable, c)
+        end
+    end
+    if #focusable == 0 then
+        return
+    end
+    local idx
+    for i, c in ipairs(focusable) do
+        if c == sel then
+            idx = i
+            break
+        end
+    end
+    local target = idx and focusable[(idx - 1 + step) % #focusable + 1]
+        or focusable[1]
+    if target then
+        target:emit_signal("request::activate", "client.focus.byidx", {raise = true})
+        awful.screen.focus(target.screen)
+    end
+end
+
 globalkeys = gears.table.join(
     awful.key({ modkey,           }, "s",      hotkeys_popup.show_help,
               {description="show help", group="awesome"}),
@@ -424,15 +451,15 @@ globalkeys = gears.table.join(
        awful.util.spawn_with_shell("scrot --select ~/Pictures/screenshots/%s.png", false) end),
     awful.key({ "Mod1",           }, "Tab",
         function ()
-            awful.client.focus.byidx( 1)
+            focus_client_all_screens(1)
         end,
-        {description = "focus next by index", group = "client"}
+        {description = "focus next client on all screens", group = "client"}
     ),
     awful.key({ "Mod1", "Shift"          }, "Tab",
         function ()
-            awful.client.focus.byidx(-1)
+            focus_client_all_screens(-1)
         end,
-        {description = "focus previous by index", group = "client"}
+        {description = "focus previous client on all screens", group = "client"}
     ),
 
     awful.key({ modkey,           }, "j", function () awful.screen.focus_relative( 1) end,
