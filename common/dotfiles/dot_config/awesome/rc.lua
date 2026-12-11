@@ -424,6 +424,59 @@ local function focus_client_all_screens(step)
     end
 end
 
+-- Hold Super+V to show the volume mixer only while the combo is held.
+local volume_mixer_command = "volume-mixer"
+local volume_mixer_pid = nil
+local volume_mixer_held = false
+local volume_mixer_hide_timer = nil
+
+local function volume_mixer_stop()
+    volume_mixer_hide_timer = nil
+    volume_mixer_held = false
+    if volume_mixer_pid then
+        awful.spawn({ "kill", "-TERM", tostring(volume_mixer_pid) }, false)
+        volume_mixer_pid = nil
+    end
+end
+
+local function volume_mixer_show()
+    if volume_mixer_hide_timer then
+        volume_mixer_hide_timer:stop()
+        volume_mixer_hide_timer = nil
+    end
+    if volume_mixer_held then
+        return
+    end
+    volume_mixer_held = true
+    local pid = awful.spawn(volume_mixer_command, {
+        floating = true,
+        ontop = true,
+        focus = awful.client.focus.filter,
+        raise = true,
+        skip_taskbar = true,
+        titlebars_enabled = false,
+        border_width = 0,
+        placement = awful.placement.centered,
+    })
+    if type(pid) == "number" then
+        volume_mixer_pid = pid
+    end
+end
+
+local function volume_mixer_hide()
+    if not volume_mixer_held then
+        return
+    end
+    if volume_mixer_hide_timer then
+        volume_mixer_hide_timer:stop()
+    end
+    -- Debounce so X11 key autorepeat does not close the mixer mid-hold.
+    volume_mixer_hide_timer = gears.timer.start_new(0.15, function()
+        volume_mixer_stop()
+        return false
+    end)
+end
+
 globalkeys = gears.table.join(
     awful.key({ modkey,           }, "s",      hotkeys_popup.show_help,
               {description="show help", group="awesome"}),
@@ -554,6 +607,9 @@ globalkeys = gears.table.join(
 
     awful.key({ modkey },            "c",     function () awful.util.spawn("calculator_toggle") end,
               {description = "calculator", group = "launcher"}),
+
+    awful.key({ modkey },            "v",     volume_mixer_show, volume_mixer_hide,
+              {description = "hold to show volume mixer", group = "launcher"}),
 
     awful.key({ modkey, "Shift"   }, "s",     function () awful.util.spawn("screens_off") end,
               {description = "turn off screens", group = "launcher"}),
