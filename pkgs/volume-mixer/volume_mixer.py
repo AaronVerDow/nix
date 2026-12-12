@@ -2,8 +2,26 @@
 """Minimal PipeWire mixer: one output device, a master fader and per-app faders."""
 
 import os
+import signal
 import sys
 import time
+
+_RESIDENT = "--resident" in sys.argv
+_signal_pipe = None
+if _RESIDENT:
+    _sig_read, _sig_write = os.pipe()
+    os.set_blocking(_sig_read, False)
+    os.set_blocking(_sig_write, False)
+    _signal_pipe = (_sig_read, _sig_write)
+
+    def _queue_signal(token):
+        try:
+            os.write(_sig_write, token)
+        except OSError:
+            pass
+
+    signal.signal(signal.SIGUSR1, lambda *_: _queue_signal(b"1"))
+    signal.signal(signal.SIGUSR2, lambda *_: _queue_signal(b"2"))
 
 import gi
 
@@ -451,10 +469,11 @@ class MixerWindow(Adw.ApplicationWindow):
 
 
 class MixerApp(Adw.Application):
-    def __init__(self):
+    def __init__(self, resident=False):
         super().__init__(
             application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS
         )
+        self.resident = resident
         self.pulse = None
         self.window = None
 
@@ -463,12 +482,35 @@ class MixerApp(Adw.Application):
             self.pulse = pulsectl.Pulse("volume-mixer")
         if self.window is None:
             self.window = MixerWindow(self, self.pulse)
+            if self.resident:
+                self.window.set_visible(False)
+                if _signal_pipe is not None:
+                    GLib.io_add_watch(
+                        _signal_pipe[0],
+                        GLib.PRIORITY_DEFAULT,
+                        GLib.IO_IN,
+                        self._on_signal,
+                    )
+                return
         self.window.present()
+
+    def _on_signal(self, fd, _condition):
+        try:
+            data = os.read(fd, 64)
+        except BlockingIOError:
+            return GLib.SOURCE_CONTINUE
+        for token in data:
+            if token == ord("1"):
+                self.window.present()
+            elif token == ord("2"):
+                self.window.set_visible(False)
+        return GLib.SOURCE_CONTINUE
 
 
 def main():
+    args = [arg for arg in sys.argv if arg != "--resident"]
     try:
-        return MixerApp().run(sys.argv)
+        return MixerApp(resident=_RESIDENT).run(args)
     except pulsectl.PulseError as exc:
         print(f"volume-mixer: cannot connect to PipeWire/PulseAudio: {exc}", file=sys.stderr)
         return 1
