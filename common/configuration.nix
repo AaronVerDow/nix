@@ -126,7 +126,15 @@
     averdow = {
       initialPassword = "correcthorsebatterystaple";
       isNormalUser = true;
-      openssh.authorizedKeys.keys = [ ];
+      # Public SSH keys trusted on every host. Public keys are safe to commit.
+      # To add a TPM-backed key (agent enabled via services.ssh-tpm-agent in
+      # common/home.nix):
+      #   ssh-tpm-keygen                        # writes ~/.ssh/id_ecdsa.tpm + .pub
+      #   cat ~/.ssh/id_ecdsa.pub               # paste the output into the list
+      # The private key stays sealed in this machine's TPM and cannot be copied.
+      openssh.authorizedKeys.keys = [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICG5MtgLW7D/WV4UUQyBl7Heqtyv4ABNWIPMb/Fr3fPW averdow@nixos"
+      ];
       extraGroups = [
         "networkmanager"
         "wheel"
@@ -138,6 +146,7 @@
         "zfs"
         "disk"
         "libvirtd"
+        "tss"
       ];
       packages = with pkgs; [
         neovim
@@ -182,6 +191,9 @@
   networking.firewall.allowedTCPPorts = [ 24800 ];
 
   time.timeZone = "America/Chicago";
+
+  # Allow the user to use the TPM for ssh-tpm-agent (see common/home.nix).
+  security.tpm2.enable = true;
 
   services.openssh = {
     enable = true;

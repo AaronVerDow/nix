@@ -73,6 +73,8 @@
 
   programs.home-manager.enable = true;
 
+  services.ssh-tpm-agent.enable = true;
+
   programs.git = {
     enable = true;
     settings = {
