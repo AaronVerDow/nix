@@ -133,7 +133,7 @@
       #   cat ~/.ssh/id_ecdsa.pub               # paste the output into the list
       # The private key stays sealed in this machine's TPM and cannot be copied.
       openssh.authorizedKeys.keys = [
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICG5MtgLW7D/WV4UUQyBl7Heqtyv4ABNWIPMb/Fr3fPW averdow@nixos"
+	"ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBINIOeQHOawICuTv7ZdES5fnULIBrVABXee/R9K9LN8IbbfLdmS3UYvURBFXmYQ54BdZcZRuWdH7Uf2NoQSh3GI= averdow@titanic"
       ];
       extraGroups = [
         "networkmanager"
