@@ -4,6 +4,7 @@
   imports = [
     ../../common/home.nix
     ../../common/x/home.nix
+    ../../common/x/input-leap.nix
   ];
   home.packages = with pkgs; [
     (writeShellScriptBin "backlight" ''

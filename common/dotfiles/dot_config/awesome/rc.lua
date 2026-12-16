@@ -48,6 +48,19 @@ end
 -- <<< Variable definitions
 -- Themes define colours, icons, font and wallpapers.
 beautiful.init(gears.filesystem.get_themes_dir() .. "default/theme.lua")
+-- Transparent tasklist (window list) backgrounds; foregrounds/text stay themed.
+beautiful.tasklist_bg_normal   = gears.color.transparent
+beautiful.tasklist_bg_focus    = gears.color.transparent
+beautiful.tasklist_bg_urgent   = gears.color.transparent
+beautiful.tasklist_bg_minimize = gears.color.transparent
+-- Transparent taglist backgrounds; foregrounds/text stay themed.
+beautiful.taglist_bg_focus    = gears.color.transparent
+beautiful.taglist_bg_urgent   = gears.color.transparent
+beautiful.taglist_bg_occupied = gears.color.transparent
+beautiful.taglist_bg_empty    = gears.color.transparent
+beautiful.taglist_bg_volatile = gears.color.transparent
+-- Transparent systray background; icons stay as-is.
+beautiful.bg_systray           = gears.color.transparent
 -- makes it smaller but icon is clipped and no text is visible
 -- beautiful.notification_max_width = 100 
 
@@ -190,6 +203,7 @@ awful.screen.connect_for_each_screen(function(s)
         screen = s,
         type   = "dock",
         height = wibar_height,
+        bg     = beautiful.bg_normal .. "b3", -- 70% opacity, matching kitty
     })
     update_wibar(s)
     s:connect_signal("property::geometry", function() update_wibar(s) end)
@@ -383,6 +397,117 @@ local function toggle_window_borders()
     apply_window_borders(beautiful.border_width > 0 and 0 or border_toggle_width)
 end
 
+-- Cycle focus through the visible clients on every screen.
+local function focus_client_all_screens(step)
+    local sel = client.focus
+    local focusable = {}
+    for _, c in ipairs(awful.client.visible(nil)) do
+        if awful.client.focus.filter(c) or c == sel then
+            table.insert(focusable, c)
+        end
+    end
+    if #focusable == 0 then
+        return
+    end
+    local idx
+    for i, c in ipairs(focusable) do
+        if c == sel then
+            idx = i
+            break
+        end
+    end
+    local target = idx and focusable[(idx - 1 + step) % #focusable + 1]
+        or focusable[1]
+    if target then
+        target:emit_signal("request::activate", "client.focus.byidx", {raise = true})
+        awful.screen.focus(target.screen)
+    end
+end
+
+-- Super+V shows a resident volume mixer while held. The mixer starts hidden
+-- (--resident) and is shown/hidden with SIGUSR1/SIGUSR2, so it opens instantly
+-- and never appears on its own at login.
+local volume_mixer_command = "volume-mixer --resident"
+local volume_mixer_client = nil
+local volume_mixer_pid = nil
+local volume_mixer_held = false
+
+local function is_volume_mixer(c)
+    return c.instance == "volume-mixer" or c.class == "volume-mixer"
+end
+
+local function volume_mixer_signal(sig)
+    if type(volume_mixer_pid) == "number" then
+        awful.spawn({ "kill", "-" .. sig, tostring(volume_mixer_pid) }, false)
+    end
+end
+
+local function volume_mixer_alive()
+    if type(volume_mixer_pid) ~= "number" then
+        return false
+    end
+    local status = os.execute("kill -0 " .. volume_mixer_pid .. " 2>/dev/null")
+    return status == true or status == 0
+end
+
+local function volume_mixer_launch()
+    -- Replace a resident left over from a previous awesome instance/reload.
+    local pid = awful.spawn.with_shell(
+        "pkill -f -- '[.]volume-mixer-wrapped --resident' 2>/dev/null; exec "
+        .. volume_mixer_command
+    )
+    volume_mixer_pid = type(pid) == "number" and pid or nil
+    return volume_mixer_pid ~= nil
+end
+
+local function volume_mixer_show()
+    if volume_mixer_held then
+        return
+    end
+    volume_mixer_held = true
+
+    if volume_mixer_client and volume_mixer_client.valid then
+        volume_mixer_client:move_to_screen(awful.screen.focused())
+        awful.placement.centered(volume_mixer_client)
+    end
+
+    if not volume_mixer_alive() then
+        if not volume_mixer_launch() then
+            volume_mixer_held = false
+            return
+        end
+        -- Let the new process install its signal handlers before signalling.
+        gears.timer.start_new(0.5, function()
+            if volume_mixer_held then
+                volume_mixer_signal("USR1")
+            end
+            return false
+        end)
+        return
+    end
+    volume_mixer_signal("USR1")
+end
+
+local function volume_mixer_hide()
+    if not volume_mixer_held then
+        return
+    end
+    volume_mixer_held = false
+    volume_mixer_signal("USR2")
+end
+
+client.connect_signal("manage", function(c)
+    if is_volume_mixer(c) then
+        volume_mixer_client = c
+    end
+end)
+
+client.connect_signal("unmanage", function(c)
+    if c == volume_mixer_client then
+        volume_mixer_client = nil
+    end
+end)
+
 globalkeys = gears.table.join(
     awful.key({ modkey,           }, "s",      hotkeys_popup.show_help,
               {description="show help", group="awesome"}),
@@ -410,15 +535,15 @@ globalkeys = gears.table.join(
        awful.util.spawn_with_shell("scrot --select ~/Pictures/screenshots/%s.png", false) end),
     awful.key({ "Mod1",           }, "Tab",
         function ()
-            awful.client.focus.byidx( 1)
+            focus_client_all_screens(1)
         end,
-        {description = "focus next by index", group = "client"}
+        {description = "focus next client on all screens", group = "client"}
     ),
     awful.key({ "Mod1", "Shift"          }, "Tab",
         function ()
-            awful.client.focus.byidx(-1)
+            focus_client_all_screens(-1)
         end,
-        {description = "focus previous by index", group = "client"}
+        {description = "focus previous client on all screens", group = "client"}
     ),
 
     awful.key({ modkey,           }, "j", function () awful.screen.focus_relative( 1) end,
@@ -514,6 +639,13 @@ globalkeys = gears.table.join(
     awful.key({ modkey },            "c",     function () awful.util.spawn("calculator_toggle") end,
               {description = "calculator", group = "launcher"}),
 
+    awful.key({ modkey },            "v",     volume_mixer_show, volume_mixer_hide,
+              {description = "hold to show volume mixer", group = "launcher"}),
+
+    -- Also hide as soon as Super is released (V may be released after it).
+    awful.key({ modkey },            "Super_L", nil, volume_mixer_hide,
+              {description = "release to hide volume mixer", group = "launcher"}),
+
     awful.key({ modkey, "Shift"   }, "s",     function () awful.util.spawn("screens_off") end,
               {description = "turn off screens", group = "launcher"}),
 
@@ -587,6 +719,22 @@ awful.rules.rules = {
                      screen = awful.screen.preferred,
                      placement = awful.placement.no_overlap+awful.placement.no_offscreen
      }
+    },
+
+    -- Volume mixer overlay (shown only while Super+V is held).
+    { rule = { class = "volume-mixer" },
+      properties = {
+          floating = true,
+          sticky = true,
+          ontop = true,
+          skip_taskbar = true,
+          titlebars_enabled = false,
+          border_width = 0,
+          buttons = {},
+          placement = awful.placement.centered,
+          focus = awful.client.focus.filter,
+          raise = true,
+      }
     },
 
     -- Floating clients.
@@ -724,6 +872,9 @@ client.connect_signal("unfocus", function(c) c.border_color = beautiful.border_n
 -- https://www.reddit.com/r/awesomewm/comments/bki1md/show_titlebar_only_when_window_is_floating/
 
 client.connect_signal("property::floating", function(c)
+    if c.class == "volume-mixer" then
+        return
+    end
     if c.floating then
         if not cname == "Onboard" then
             awful.titlebar.show(c)
@@ -734,6 +885,9 @@ client.connect_signal("property::floating", function(c)
 end)
 
 client.connect_signal("manage", function(c)
+    if c.class == "volume-mixer" then
+        return
+    end
     if c.floating or c.first_tag.layout.name == "floating" then
         if not cname == "Onboard" then
             awful.titlebar.show(c)
@@ -746,12 +900,14 @@ end)
 tag.connect_signal("property::layout", function(t)
     local clients = t:clients()
     for k,c in pairs(clients) do
-        if c.floating or c.first_tag.layout.name == "floating" then
-            if not cname == "Onboard" then
-                awful.titlebar.show(c)
+        if c.class ~= "volume-mixer" then
+            if c.floating or c.first_tag.layout.name == "floating" then
+                if not cname == "Onboard" then
+                    awful.titlebar.show(c)
+                end
+            else
+                awful.titlebar.hide(c)
             end
-        else
-            awful.titlebar.hide(c)
         end
     end
 end)
@@ -825,6 +981,10 @@ awful.spawn.single_instance("flashfocus -t 250 -l never")
 awful.spawn.single_instance("copyq")
 awful.spawn.with_shell("pgrep -x skippy-xd >/dev/null || skippy-xd --start-daemon")
 
+if hostname == "gonix" or hostname == "ipad" then
+    awful.spawn.with_shell("pgrep -x input-leap >/dev/null || input-leap-autostart")
+end
+
 if hostname == "games" then
     awful.spawn.with_shell("xrandr --output DP-1 --auto --pos 760x1440")
     awful.spawn.with_shell("breathe_simple.sh")
@@ -839,3 +999,7 @@ end
 awful.spawn.with_shell("/home/averdow/bin/autohidewibox.py")
 awful.spawn("wallpaper_set")
 awful.spawn.with_shell("pgrep volumeicon || (sleep 5 && volumeicon)")
+
+-- Start the resident mixer hidden so Super+V opens instantly and nothing
+-- pops up at login.
+volume_mixer_launch()

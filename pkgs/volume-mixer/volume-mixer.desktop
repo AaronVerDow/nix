@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Volume Mixer
+Comment=Pick an output device and set master and per-app volume
+Exec=volume-mixer
+Terminal=false
+Type=Application
+Categories=AudioVideo;Audio;
+Keywords=volume;audio;mixer;pipewire;

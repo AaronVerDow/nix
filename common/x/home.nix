@@ -92,6 +92,7 @@ in
       acpi # Battery information
       networkmanagerapplet
       pwvucontrol # Audio control
+      volume-mixer # Hold Super+V to show the mixer
       volumeicon # Volume control
 
       # Window Management & Desktop Environment
