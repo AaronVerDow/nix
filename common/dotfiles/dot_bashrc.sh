@@ -5,6 +5,9 @@
 # If not running interactively, don't do anything
 [[ $- != *i* ]] && return
 
+# Use the TPM-backed SSH agent (services.ssh-tpm-agent in common/home.nix)
+export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-tpm-agent.sock"
+
 # Global bashrc workaround for NixOS
 if [ -f /etc/bash.bashrc ]; then
     source /etc/bash.bashrc
