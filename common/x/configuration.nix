@@ -165,6 +165,14 @@ in
   services.touchegg.enable = true;
   services.printing.enable = true;
   services.printing.drivers = [ pkgs.cups-brother-hll2340dw ];
+  hardware.printers.ensurePrinters = [
+    {
+      name = "Brother_HL_L2340D";
+      description = "Brother HL-L2340D series";
+      deviceUri = "ipp://printer.verdow.lan/ipp/print";
+      model = "brother-HLL2340D-cups-en.ppd";
+    }
+  ];
 
   # required for printing from firefox
   services.avahi.enable = true;
