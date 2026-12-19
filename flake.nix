@@ -25,7 +25,9 @@
       #url = "github:Svenum/Solaar-Flake/main"; # Uncomment line for latest unstable version
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    jovian-nixos.url = "github:jovian-experiments/jovian-nixos";
+    # Pin to the last revision compatible with NixOS 26.05; newer revisions
+    # require NixOS 27.05+.
+    jovian-nixos.url = "github:jovian-experiments/jovian-nixos/8ef2bb8e3f5111eb47942a6049c4c7002bd28d4d";
 
     opendeck-nix.url = "github:Kitt3120/opendeck-nix";
   };

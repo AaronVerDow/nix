@@ -1,133 +1,268 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Configure these to match your hardware (names taken from `xinput` output).
-DEVICES='ELAN06FA:00 04F3:327E Touchpad
-Wacom HID 53BC Finger'
-
-# Auto detect primary display
-XDISPLAY=$( xrandr --current | grep primary | sed -e 's/ .*//g' )
-
 TRANSFORM='Coordinate Transformation Matrix'
 
-current=$( xrandr --query --verbose | grep "$XDISPLAY" | cut -d ' ' -f 6 )
+usage() {
+    cat <<'EOF'
+Usage: xrotate [OPTIONS] [normal|left|right|inverted|cw|ccw|flip]
 
+  -a, --absolute ORIENTATION   Rotate to normal, left, right, or inverted
+  -r, --relative DIRECTION     Rotate relative to current: cw, ccw, or flip
+  -l, --list                   List available input devices
+  -i, --input DEVICE           Input device to rotate (repeatable; default: auto)
+  -m, --mirrored_on ROTATIONS  Comma-separated rotations where the preceding
+                               input should be mirrored
+  -h, --help                   Show this help
 
-normal() {
-    xinput set-prop "$1" "$TRANSFORM" 1 0 0 0 1 0 0 0 1
+Without --input, touchscreens, touchpads, and pens are detected automatically.
+EOF
 }
 
-inverted() {
-    xinput set-prop "$1" "$TRANSFORM" -1 0 1 0 -1 1 0 0 1
+list_devices() {
+    xinput list --name-only
 }
 
-left() {
-    xinput set-prop "$1" "$TRANSFORM" 0 -1 1 1 0 0 0 0 1
+default_devices() {
+    xinput list --name-only 2>/dev/null \
+        | grep -Ei 'touch|touchpad|trackpad|trackpoint|wacom|pen|stylus|synaptics|glidepoint' \
+        || true
 }
 
-right() {
-    xinput set-prop "$1" "$TRANSFORM" 0 1 0 -1 0 1 0 0 1
-}
-
-# Mirrored inputs for using the touchpad on the back of a 2 in 1 laptop
-
-# https://en.wikipedia.org/wiki/Transformation_matrix#Affine_transformations
-# reflect Y and translate X back into place:
-# -1 0 1
-# 0 1 0
-# 0 0 1
-# mutiply by rotation matricies above for final result
-
-mirrored_left() {
-    xinput set-prop "$1" "$TRANSFORM" 0 1 0 1 0 0 0 0 1
-}
-
-mirrored_right() {
-    xinput set-prop "$1" "$TRANSFORM" 0 -1 1 -1 0 1 0 0 1
-}
-
-rotate() {
-    rotation="$1"
-    if ! echo "$rotation" | grep -Eq '(normal|inverted|left|right)'; then
-        echo "Invalid rotation!"
+find_display() {
+    local display
+    display=$(xrandr --current | awk '/ connected primary/ { print $1; exit }')
+    if [ -z "$display" ]; then
+        display=$(xrandr --current | awk '/ connected/ { print $1; exit }')
+    fi
+    if [ -z "$display" ]; then
+        echo "xrotate: no connected display found" >&2
         return 1
     fi
-
-    xrandr --output "$XDISPLAY" --rotate "$rotation"
-    while read -r device; do
-        # hacks to use touchpad on back of pc while folded up in tablet mode
-        if echo "$device" | grep -qi "touchpad"; then
-            if [ "$rotation" == "left" ]; then
-                mirrored_left "$device" || true
-                continue
-            elif [ "$rotation" == "right" ]; then
-                mirrored_right "$device" || true
-                continue
-            fi
-        fi
-        $rotation "$device" || true
-    done <<< "$DEVICES"
-    # restart awesome so wibar can move
-    # must run last or touchscreens fail?
-    echo 'awesome.restart()' | awesome-client
+    printf '%s\n' "$display"
 }
 
-ccw_normal() {
-    rotate left
+current_rotation() {
+    local display=$1
+    xrandr --query --verbose 2>/dev/null | awk -v d="$display" '
+        $1 == d {
+            for (i = 2; i <= NF; i++) {
+                if ($i == "normal" || $i == "left" || $i == "right" || $i == "inverted") {
+                    print $i
+                    exit
+                }
+            }
+        }'
 }
 
-ccw_left() {
-    rotate inverted
+transform_for() {
+    case "$1" in
+        normal)   echo "1 0 0 0 1 0 0 0 1" ;;
+        inverted) echo "-1 0 1 0 -1 1 0 0 1" ;;
+        left)     echo "0 -1 1 1 0 0 0 0 1" ;;
+        right)    echo "0 1 0 -1 0 1 0 0 1" ;;
+        *)
+            echo "xrotate: invalid rotation '$1'" >&2
+            return 1
+            ;;
+    esac
 }
 
-ccw_inverted() {
-    rotate right 
+# Mirrored inputs for using the touchpad on the back of a 2 in 1 laptop.
+# https://en.wikipedia.org/wiki/Transformation_matrix#Affine_transformations
+mirrored_transform_for() {
+    case "$1" in
+        left)  echo "0 1 0 1 0 0 0 0 1" ;;
+        right) echo "0 -1 1 -1 0 1 0 0 1" ;;
+        *)     transform_for "$1" ;;
+    esac
 }
 
-ccw_right() {
-    rotate normal
+relative_rotation() {
+    case "$1:$2" in
+        normal:cw|left:flip|inverted:ccw)    echo right ;;
+        inverted:cw|right:flip|normal:ccw)   echo left ;;
+        right:cw|normal:flip|left:ccw)       echo inverted ;;
+        left:cw|inverted:flip|right:ccw)     echo normal ;;
+        *)
+            echo "xrotate: invalid direction '$2' for rotation '$1'" >&2
+            return 1
+            ;;
+    esac
 }
 
-cw_normal() {
-    rotate right
+is_mirrored() {
+    case ",$1," in
+        *",$2,"*) return 0 ;;
+        *) return 1 ;;
+    esac
 }
 
-cw_right() {
-    rotate inverted
+set_transform() {
+    local device=$1
+    local matrix=$2
+    # shellcheck disable=SC2086
+    xinput set-prop "$device" "$TRANSFORM" $matrix 2>/dev/null || true
 }
 
-cw_inverted() {
-    rotate left
+orientation=""
+direction=""
+explicit_inputs=false
+declare -a devices=()
+declare -a mirrors=()
+declare -a positionals=()
+
+add_device() {
+    devices+=("$1")
+    mirrors+=("")
 }
 
-cw_left() {
-    rotate normal
+set_mirror() {
+    if [ "${#devices[@]}" -eq 0 ]; then
+        echo "xrotate: --mirrored_on must follow --input" >&2
+        exit 2
+    fi
+    mirrors[$((${#devices[@]} - 1))]=$1
 }
 
-flip_normal() {
-    rotate inverted
-}
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        -l|--list)
+            list_devices
+            exit 0
+            ;;
+        -a|--absolute)
+            [ "$#" -ge 2 ] || { echo "xrotate: $1 requires an argument" >&2; exit 2; }
+            orientation=$2
+            shift 2
+            ;;
+        --absolute=*)
+            orientation=${1#*=}
+            shift
+            ;;
+        -r|--relative)
+            [ "$#" -ge 2 ] || { echo "xrotate: $1 requires an argument" >&2; exit 2; }
+            direction=$2
+            shift 2
+            ;;
+        --relative=*)
+            direction=${1#*=}
+            shift
+            ;;
+        -i|--input)
+            [ "$#" -ge 2 ] || { echo "xrotate: $1 requires an argument" >&2; exit 2; }
+            add_device "$2"
+            explicit_inputs=true
+            shift 2
+            ;;
+        --input=*)
+            add_device "${1#*=}"
+            explicit_inputs=true
+            shift
+            ;;
+        -m|--mirrored_on)
+            [ "$#" -ge 2 ] || { echo "xrotate: $1 requires an argument" >&2; exit 2; }
+            set_mirror "$2"
+            shift 2
+            ;;
+        --mirrored_on=*)
+            set_mirror "${1#*=}"
+            shift
+            ;;
+        --)
+            shift
+            while [ "$#" -gt 0 ]; do
+                positionals+=("$1")
+                shift
+            done
+            ;;
+        -*)
+            echo "xrotate: unknown option '$1'" >&2
+            usage >&2
+            exit 2
+            ;;
+        *)
+            positionals+=("$1")
+            shift
+            ;;
+    esac
+done
 
-flip_right() {
-    rotate left
-}
-
-flip_inverted() {
-    rotate normal
-}
-
-flip_left() {
-    rotate right
-}
-
-if [ "$1" == "cw" ]; then
-    "cw_$current"
-elif [ "$1" == "ccw" ]; then
-    "ccw_$current"
-elif [ "$1" == "flip" ]; then
-    "flip_$current"
-else
-    rotate "$1"
+if [ "${#positionals[@]}" -gt 1 ]; then
+    echo "xrotate: too many arguments" >&2
+    exit 2
 fi
 
-my_wallpaper
+if [ "${#positionals[@]}" -eq 1 ]; then
+    if [ -n "$orientation$direction" ]; then
+        echo "xrotate: specify either an absolute/relative option or a positional rotation, not both" >&2
+        exit 2
+    fi
+    case "${positionals[0]}" in
+        normal|left|right|inverted) orientation=${positionals[0]} ;;
+        cw|ccw|flip)                direction=${positionals[0]} ;;
+        *)
+            echo "xrotate: invalid rotation '${positionals[0]}'" >&2
+            exit 2
+            ;;
+    esac
+fi
+
+if [ -z "$orientation" ] && [ -z "$direction" ]; then
+    usage >&2
+    exit 2
+fi
+
+display=$(find_display)
+current=$(current_rotation "$display")
+if [ -z "$current" ]; then
+    echo "xrotate: could not determine current rotation for $display" >&2
+    exit 1
+fi
+
+if [ -n "$direction" ]; then
+    target=$(relative_rotation "$current" "$direction")
+else
+    target=$orientation
+fi
+
+# Validate before changing anything.
+transform_for "$target" >/dev/null
+
+xrandr --output "$display" --rotate "$target"
+
+if [ "$explicit_inputs" = false ]; then
+    while IFS= read -r device; do
+        [ -n "$device" ] || continue
+        add_device "$device"
+        # Preserve mirrored touchpad behavior for back-mounted 2-in-1 touchpads.
+        if printf '%s' "$device" | grep -qi "touchpad"; then
+            mirrors[$((${#devices[@]} - 1))]="left,right"
+        fi
+    done < <(default_devices)
+fi
+
+for i in "${!devices[@]}"; do
+    device=${devices[$i]}
+    mirror_list=${mirrors[$i]:-}
+    if [ -n "$mirror_list" ] && is_mirrored "$mirror_list" "$target"; then
+        matrix=$(mirrored_transform_for "$target")
+    else
+        matrix=$(transform_for "$target")
+    fi
+    set_transform "$device" "$matrix"
+done
+
+# Restart awesome so the wibar can move to the new edge. Must run after the
+# input transforms so touchscreens do not lose their mapping.
+if command -v awesome-client >/dev/null 2>&1 && pgrep -x awesome >/dev/null 2>&1; then
+    echo 'awesome.restart()' | awesome-client >/dev/null 2>&1 || true
+fi
+
+if command -v wallpaper_set >/dev/null 2>&1; then
+    wallpaper_set >/dev/null 2>&1 || true
+fi

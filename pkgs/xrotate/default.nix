@@ -1,4 +1,6 @@
-{ pkgs ? import <nixpkgs> { } }:
+{
+  pkgs ? import <nixpkgs> { },
+}:
 
 pkgs.stdenv.mkDerivation {
   pname = "xrotate";
@@ -7,7 +9,12 @@ pkgs.stdenv.mkDerivation {
   src = ./.;
 
   nativeBuildInputs = with pkgs; [ makeWrapper ];
-  buildInputs = with pkgs; [ bash xrandr xinput awesome ];
+  buildInputs = with pkgs; [
+    bash
+    xrandr
+    xinput
+    awesome
+  ];
 
   dontBuild = true;
 
@@ -25,6 +32,10 @@ pkgs.stdenv.mkDerivation {
         pkgs.xrandr
         pkgs.xinput
         pkgs.awesome
+        pkgs.coreutils
+        pkgs.gnugrep
+        pkgs.gawk
+        pkgs.procps
       ]
     }
   '';

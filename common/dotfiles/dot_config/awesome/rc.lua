@@ -518,17 +518,17 @@ globalkeys = gears.table.join(
     awful.key({ modkey,           }, "Escape", awful.tag.history.restore,
               {description = "go back", group = "tag"}),
     awful.key({ }, "XF86MonBrightnessDown", function ()
-        awful.util.spawn("xbacklight -dec 15") end),
+        awful.util.spawn("brightnessctl -q set 5%-", false) end),
     awful.key({ }, "XF86MonBrightnessUp", function ()
-        awful.util.spawn("xbacklight -inc 15") end),
+        awful.util.spawn("brightnessctl -q set 5%+", false) end),
 
     -- Multimedia
    awful.key({ }, "XF86AudioRaiseVolume", function ()
-       awful.util.spawn("pactl set-sink-volume 0 +5%", false) end),
+       awful.util.spawn("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+", false) end),
    awful.key({ }, "XF86AudioLowerVolume", function ()
-       awful.util.spawn("pactl set-sink-volume 0 -5%", false) end),
+       awful.util.spawn("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", false) end),
    awful.key({ }, "XF86AudioMute", function ()
-       awful.util.spawn("pactl set-sink-mute 0 toggle", false) end),
+       awful.util.spawn("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", false) end),
    awful.key({ }, "Print", function ()
        awful.util.spawn_with_shell("scrot ~/Pictures/screenshots/%s.png", false) end),
    awful.key({"Shift", }, "Print", function ()
@@ -876,7 +876,7 @@ client.connect_signal("property::floating", function(c)
         return
     end
     if c.floating then
-        if not cname == "Onboard" then
+        if c.class ~= "Onboard" then
             awful.titlebar.show(c)
         end
     else
@@ -889,7 +889,7 @@ client.connect_signal("manage", function(c)
         return
     end
     if c.floating or c.first_tag.layout.name == "floating" then
-        if not cname == "Onboard" then
+        if c.class ~= "Onboard" then
             awful.titlebar.show(c)
         end
     else
@@ -902,7 +902,7 @@ tag.connect_signal("property::layout", function(t)
     for k,c in pairs(clients) do
         if c.class ~= "volume-mixer" then
             if c.floating or c.first_tag.layout.name == "floating" then
-                if not cname == "Onboard" then
+                if c.class ~= "Onboard" then
                     awful.titlebar.show(c)
                 end
             else

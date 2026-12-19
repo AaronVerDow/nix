@@ -134,6 +134,7 @@
       # The private key stays sealed in this machine's TPM and cannot be copied.
       openssh.authorizedKeys.keys = [
 	"ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBINIOeQHOawICuTv7ZdES5fnULIBrVABXee/R9K9LN8IbbfLdmS3UYvURBFXmYQ54BdZcZRuWdH7Uf2NoQSh3GI= averdow@titanic"
+	"ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBHUCrdIW8u20HA9DUpMBlnNgkTlXOiKf2kIX4GHW1bllm1Nyx0zzl4vGPoin4/B5dqLbjph9bUONMau/BuZ5S8M= averdow@ipad"
       ];
       extraGroups = [
         "networkmanager"

@@ -22,6 +22,17 @@
 
   boot.loader.limine.extraConfig = "fbcon=rotate:1";
 
+  powerManagement.enable = true;
+  powerManagement.cpuFreqGovernor = "schedutil";
+  services.upower.enable = true;
+  services.xserver.videoDrivers = [ "amdgpu" ];
+
+  # Handheld power button: short press suspends, long press powers off.
+  services.logind.settings.Login = {
+    HandlePowerKey = "suspend";
+    HandlePowerKeyLongPress = "poweroff";
+  };
+
   jovian.devices.steamdeck.enable = false;
   jovian.devices.steamdeck.enableControllerUdevRules = true;
   jovian.devices.steamdeck.enableDefaultStage1Modules = true;
@@ -31,6 +42,8 @@
   jovian.devices.steamdeck.enableXorgRotation = true;
   jovian.steamos.enableBluetoothConfig = true;
   jovian.steamos.enableZram = true;
+  jovian.steamos.enableSysctlConfig = true;
+  jovian.steamos.enableEarlyOOM = true;
   jovian.hardware.has.amd.gpu = true;
 
   programs = {

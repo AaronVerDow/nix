@@ -18,16 +18,16 @@ let
   # Start from the packaged config so all defaults stay in sync, then override
   # the selection highlight to draw only an accent-coloured border.
   skippyConfig = pkgs.runCommand "skippy-xd.rc" { } ''
-    cat ${pkgs.skippy-xd}/etc/xdg/skippy-xd.rc > $out
-    cat >> $out <<'EOF'
+        cat ${pkgs.skippy-xd}/etc/xdg/skippy-xd.rc > $out
+        cat >> $out <<'EOF'
 
-# Border-only selection highlight
-[highlight]
-tint = #00BFFF
-tintOpacity = 200
-tintWindow = false
-tintBorder = 3
-EOF
+    # Border-only selection highlight
+    [highlight]
+    tint = #00BFFF
+    tintOpacity = 200
+    tintWindow = false
+    tintBorder = 3
+    EOF
   '';
 in
 {
@@ -90,6 +90,7 @@ in
 
       # System Monitoring & Control
       acpi # Battery information
+      brightnessctl # Brightness keys
       networkmanagerapplet
       pwvucontrol # Audio control
       volume-mixer # Hold Super+V to show the mixer
