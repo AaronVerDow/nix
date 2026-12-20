@@ -707,6 +707,18 @@ beautiful.border_focus = "#00BFFF"
 beautiful.useless_gap = 0
 
 -- <<< Rules
+-- Return the index of the lowest-positioned screen (e.g. a display placed
+-- below the primary one).
+local function lowest_screen_index()
+    local target = screen.primary or screen[1]
+    for s in screen do
+        if s.geometry.y > target.geometry.y then
+            target = s
+        end
+    end
+    return target.index
+end
+
 -- Rules to apply to new clients (through the "manage" signal).
 awful.rules.rules = {
     -- All clients will match this rule.
@@ -720,6 +732,16 @@ awful.rules.rules = {
                      screen = awful.screen.preferred,
                      placement = awful.placement.no_overlap+awful.placement.no_offscreen
      }
+    },
+
+    -- Open Discord on the lower screen by default.
+    { rule_any = {
+          class = { "discord", "Discord" },
+          instance = { "discord" }
+      },
+      properties = {
+          screen = function() return lowest_screen_index() end
+      }
     },
 
     -- Volume mixer overlay (shown only while Super+V is held).
