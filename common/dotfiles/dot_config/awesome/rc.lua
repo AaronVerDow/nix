@@ -59,8 +59,9 @@ beautiful.taglist_bg_urgent   = gears.color.transparent
 beautiful.taglist_bg_occupied = gears.color.transparent
 beautiful.taglist_bg_empty    = gears.color.transparent
 beautiful.taglist_bg_volatile = gears.color.transparent
--- Transparent systray background; icons stay as-is.
-beautiful.bg_systray           = "#00000000"
+-- Draw systray icons over the wibar's own semi-transparent background.
+beautiful.bg_systray           = beautiful.bg_normal .. "b3"
+beautiful.systray_skip_bg      = true
 -- makes it smaller but icon is clipped and no text is visible
 -- beautiful.notification_max_width = 100 
 

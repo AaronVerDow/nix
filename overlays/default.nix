@@ -7,9 +7,14 @@
   # You can change versions, add patches, set compilation flags, anything really.
   # https://nixos.wiki/wiki/Overlays
   modifications = final: prev: {
-    # example = prev.example.overrideAttrs (oldAttrs: rec {
-    # ...
-    # });
+    awesome = prev.awesome.overrideAttrs (oldAttrs: {
+      # Adds Composite/Damage-based systray rendering so tray icons blend with
+      # a transparent bar (beautiful.systray_skip_bg).
+      # Related upstream work: https://github.com/awesomeWM/awesome/pull/3664
+      # ("Systray composition support", open since 2022; also issue #363).
+      # If upstream merges it, this local patch can likely be dropped.
+      patches = (oldAttrs.patches or []) ++ [ ../pkgs/awesome/systray-composite.patch ];
+    });
   };
 
   # When applied, the unstable nixpkgs set (declared in the flake inputs) will
