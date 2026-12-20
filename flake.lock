@@ -1,5 +1,22 @@
 {
   "nodes": {
+    "awesome-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797804853,
+        "narHash": "sha256-hkmE/nmLhbGbAhZ2NXFETnjfc+vw3Z9FAleg20+KtSw=",
+        "owner": "AaronVerDow",
+        "repo": "awesome",
+        "rev": "c4f9c8f5dcf307c263b01395c588ab9c1967d413",
+        "type": "github"
+      },
+      "original": {
+        "owner": "AaronVerDow",
+        "ref": "composite-systray",
+        "repo": "awesome",
+        "type": "github"
+      }
+    },
     "flake-utils": {
       "inputs": {
         "systems": "systems"
@@ -208,6 +225,7 @@
     },
     "root": {
       "inputs": {
+        "awesome-src": "awesome-src",
         "home-manager": "home-manager",
         "jovian-nixos": "jovian-nixos",
         "nixos-hardware": "nixos-hardware",

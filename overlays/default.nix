@@ -7,13 +7,20 @@
   # You can change versions, add patches, set compilation flags, anything really.
   # https://nixos.wiki/wiki/Overlays
   modifications = final: prev: {
-    awesome = prev.awesome.overrideAttrs (oldAttrs: {
+    awesome = prev.awesome.overrideAttrs (_oldAttrs: {
       # Adds Composite/Damage-based systray rendering so tray icons blend with
       # a transparent bar (beautiful.systray_skip_bg).
       # Related upstream work: https://github.com/awesomeWM/awesome/pull/3664
       # ("Systray composition support", open since 2022; also issue #363).
-      # If upstream merges it, this local patch can likely be dropped.
-      patches = (oldAttrs.patches or []) ++ [ ../pkgs/awesome/systray-composite.patch ];
+      # Built from the fork branch until it is merged upstream.
+      src = inputs.awesome-src;
+      # The fork is based on current upstream master, which already includes
+      # the fixes nixpkgs applies to the 4.3 release.
+      patches = [ ];
+      postPatch = ''
+        substituteInPlace tests/examples/_postprocess.lua \
+          --replace-fail '#!/usr/bin/env lua' '#!${final.lua}/bin/lua'
+      '';
     });
   };
 

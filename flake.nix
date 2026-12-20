@@ -30,6 +30,12 @@
     jovian-nixos.url = "github:jovian-experiments/jovian-nixos/8ef2bb8e3f5111eb47942a6049c4c7002bd28d4d";
 
     opendeck-nix.url = "github:Kitt3120/opendeck-nix";
+
+    # Fork with the composite systray changes; test before opening a PR.
+    awesome-src = {
+      url = "github:AaronVerDow/awesome/composite-systray";
+      flake = false;
+    };
   };
 
   outputs =
