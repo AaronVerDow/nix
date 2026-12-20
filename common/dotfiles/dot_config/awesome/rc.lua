@@ -990,6 +990,7 @@ if hostname == "games" then
     awful.spawn.with_shell("xrandr --output DP-1 --auto --pos 760x1440")
     awful.spawn.with_shell("breathe_simple.sh")
     awful.spawn.with_shell("pgrep -x steam >/dev/null || steam -silent")
+    awful.spawn.with_shell("pgrep -i discord >/dev/null || discord --start-minimized")
 else
     awful.spawn.single_instance("nm-applet")
     awful.spawn.with_shell("pgrep -a touchegg | grep client || touchegg --client")
