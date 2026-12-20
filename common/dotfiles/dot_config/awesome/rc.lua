@@ -60,7 +60,7 @@ beautiful.taglist_bg_occupied = gears.color.transparent
 beautiful.taglist_bg_empty    = gears.color.transparent
 beautiful.taglist_bg_volatile = gears.color.transparent
 -- Transparent systray background; icons stay as-is.
-beautiful.bg_systray           = gears.color.transparent
+beautiful.bg_systray           = "#00000000"
 -- makes it smaller but icon is clipped and no text is visible
 -- beautiful.notification_max_width = 100 
 
