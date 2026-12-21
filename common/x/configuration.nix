@@ -161,7 +161,17 @@ in
     style = "adwaita-dark";
   };
 
-  programs.steam.enable = true;
+  programs.steam = {
+    enable = true;
+    # Wine caches host font paths in each prefix's registry. On NixOS those
+    # paths point into /nix/store and go stale once the old generation is
+    # garbage collected, making Wine rescan all of /nix/store at launch.
+    package = pkgs.steam.override {
+      extraPreBwrapCmds = ''
+        ${pkgs.wine-font-cleanup}/bin/wine-font-cleanup || true
+      '';
+    };
+  };
   services.touchegg.enable = true;
   services.printing.enable = true;
   services.printing.drivers = [ pkgs.cups-brother-hll2340dw ];
