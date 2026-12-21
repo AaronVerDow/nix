@@ -161,7 +161,17 @@ in
     style = "adwaita-dark";
   };
 
-  programs.steam.enable = true;
+  programs.steam = {
+    enable = true;
+    # awesome's wrapper exports NixOS's GDK_PIXBUF_MODULE_FILE to child
+    # processes. Those pixbuf loaders are built against a newer glib than
+    # Steam's runtime, so loading them fails with "undefined symbol: g_memdup2"
+    # and Steam falls back to the broken "image-missing" tray icon. Unset it so
+    # gdk-pixbuf uses the loaders bundled with the Steam runtime.
+    package = pkgs.steam.override {
+      extraProfile = "unset GDK_PIXBUF_MODULE_FILE";
+    };
+  };
   services.touchegg.enable = true;
   services.printing.enable = true;
   services.printing.drivers = [ pkgs.cups-brother-hll2340dw ];
