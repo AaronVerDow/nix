@@ -24,6 +24,7 @@
   authzLocation = {
     extraConfig = ''
       internal;
+      auth_request off;
       proxy_pass ${authzEndpoint};
       proxy_set_header X-Original-Method $request_method;
       proxy_set_header X-Original-URL $scheme://$host$request_uri;
