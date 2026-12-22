@@ -27,4 +27,5 @@ pkgs: {
   nix-run-desktop = pkgs.callPackage ./nix-run-desktop { };
   grip-master = pkgs.callPackage ./grip-master { };
   volume-mixer = pkgs.callPackage ./volume-mixer { };
+  wine-font-cleanup = pkgs.callPackage ./wine-font-cleanup { };
 }

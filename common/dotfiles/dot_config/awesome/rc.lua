@@ -704,6 +704,7 @@ root.keys(globalkeys)
 
 beautiful.border_width = 3
 beautiful.border_focus = "#00BFFF"
+beautiful.border_normal = "#808080"
 beautiful.useless_gap = 0
 
 -- <<< Rules
@@ -1019,6 +1020,7 @@ else
     awful.spawn.with_shell("pgrep onboard || onboard")
     if hostname == "ipad" then
         awful.spawn.with_shell("desk")
+        awful.spawn.with_shell("pgrep -x steam >/dev/null || steam -silent")
     end
 end
 awful.spawn.with_shell("/home/averdow/bin/autohidewibox.py")

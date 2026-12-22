@@ -161,7 +161,24 @@ in
     style = "adwaita-dark";
   };
 
-  programs.steam.enable = true;
+  programs.steam = {
+    enable = true;
+    # Wine caches host font paths in each prefix's registry. On NixOS those
+    # paths point into /nix/store and go stale once the old generation is
+    # garbage collected, making Wine rescan all of /nix/store at launch.
+    #
+    # awesome's wrapper exports NixOS's GDK_PIXBUF_MODULE_FILE to child
+    # processes. Those pixbuf loaders are built against a newer glib than
+    # Steam's runtime, so loading them fails with "undefined symbol: g_memdup2"
+    # and Steam falls back to the broken "image-missing" tray icon. Unset it so
+    # gdk-pixbuf uses the loaders bundled with the Steam runtime.
+    package = pkgs.steam.override {
+      extraPreBwrapCmds = ''
+        ${pkgs.wine-font-cleanup}/bin/wine-font-cleanup || true
+      '';
+      extraProfile = "unset GDK_PIXBUF_MODULE_FILE";
+    };
+  };
   services.touchegg.enable = true;
   services.printing.enable = true;
   services.printing.drivers = [ pkgs.cups-brother-hll2340dw ];
